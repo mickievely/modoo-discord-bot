@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">무료 · 멀티서버 · 통합 관리</p>
+  <h1>모두의 봇</h1>
+  <p class="lead">티켓, 인증, 환영, 자동역할, 제재, 로그, 건의를 한 봇에서. 서버별로 완전히 독립 설정됩니다.</p>
+  <div class="actions">
+    <a class="btn primary" href="{{ url_for('login') }}">대시보드 시작</a>
+    <a class="btn ghost" href="{{ bot_invite_url }}" target="_blank" rel="noopener">봇 초대</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}내 서버 · 모두의 봇{% endblock %}
+{% block content %}
+<section class="page">
+  <h1>내 서버</h1>
+  <p class="muted">관리자 권한이 있는 서버만 표시됩니다.</p>
+  <div class="grid">
+    {% for g in guilds %}
+      <a class="server-card" href="{{ url_for('server_detail', guild_id=g.id) }}">
+        <strong>{{ g.name }}</strong>
+        <span class="badge {{ 'on' if g.bot_joined else 'off' }}">
+          {{ '봇 참여중' if g.bot_joined else '봇 미참여' }}
+        </span>
+      </a>
+    {% else %}
+      <p>관리 가능한 서버가 없습니다.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
