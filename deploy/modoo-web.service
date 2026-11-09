@@ -1,0 +1,16 @@
+[Unit]
+Description=Modoo Discord Dashboard (Flask)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=server
+WorkingDirectory=/home/server/modoo-discord-bot/dashboard
+EnvironmentFile=/home/server/modoo-discord-bot/.env
+ExecStart=/home/server/modoo-discord-bot/dashboard/.venv/bin/gunicorn -b 0.0.0.0:8742 -w 2 app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
