@@ -1,0 +1,14 @@
+[Unit]
+Description=Cloudflare Tunnel for moduly.dev
+After=network-online.target modoo-web.service
+Wants=network-online.target
+
+[Service]
+User=server
+Group=server
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --config /home/server/modoo-discord-bot/deploy/moduly-tunnel.yml run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

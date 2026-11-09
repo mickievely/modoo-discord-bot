@@ -1,0 +1,16 @@
+tunnel: bfbf1a0a-afba-4876-9603-b31a610e558f
+credentials-file: /home/server/.cloudflared/bfbf1a0a-afba-4876-9603-b31a610e558f.json
+ingress:
+  - hostname: moduly.dev
+    service: http://127.0.0.1:8742
+  - hostname: www.moduly.dev
+    service: http://127.0.0.1:8742
+  - hostname: dash.moduly.dev
+    service: http://127.0.0.1:8742
+  - hostname: api.moduly.dev
+    service: http://127.0.0.1:8742
+  - hostname: docs.moduly.dev
+    service: http://127.0.0.1:8742
+  - hostname: status.moduly.dev
+    service: http://127.0.0.1:8742
+  - service: http_status:404

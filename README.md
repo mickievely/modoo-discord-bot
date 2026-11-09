@@ -49,7 +49,17 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now modoo-bot modoo-web
 ```
 
-대시보드: `http://192.168.0.99:8742`
+공개 주소 (Cloudflare Tunnel):
+
+- https://moduly.dev 홈
+- https://dash.moduly.dev 대시보드
+- https://api.moduly.dev API
+- https://docs.moduly.dev 문서
+- https://status.moduly.dev 상태
+
+OAuth Redirect: `https://dash.moduly.dev/auth/callback`
+
+LAN 점검: `http://192.168.0.99:8742`
 
 ## 로컬 개발
 
