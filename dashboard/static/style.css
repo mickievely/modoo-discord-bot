@@ -112,6 +112,12 @@ nav { display: flex; gap: 1rem; align-items: center; }
 .flash { padding: 0.8rem 1rem; border-radius: 12px; margin-bottom: 1rem; }
 .flash.ok { background: rgba(87, 211, 155, 0.15); color: var(--ok); }
 .inline { display: inline; margin: 0; }
+.home-grid { margin-top: 2.5rem; }
+.docs h2 { margin-top: 1.6rem; font-size: 1.05rem; }
+.docs ul { color: var(--muted); }
+code { background: #0d1319; border: 1px solid var(--line); border-radius: 8px; padding: 0.1rem 0.4rem; }
+.stats .ok { color: var(--ok); }
+.stats .off { color: var(--danger); }
 
 @media (max-width: 640px) {
   .stats { grid-template-columns: 1fr; }

@@ -8,16 +8,20 @@
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="{{ url_for('index') }}">모두의 봇</a>
+    <a class="brand" href="{{ site_urls.home }}">Modu Bot</a>
     <nav>
-      {% if current_user %}
+      <a href="{{ site_urls.home }}">홈</a>
+      <a href="{{ site_urls.docs }}">문서</a>
+      <a href="{{ site_urls.status }}">상태</a>
+      <a href="{{ site_urls.dash }}">대시보드</a>
+      {% if current_user and current_site == 'dash' %}
         <a href="{{ url_for('servers') }}">내 서버</a>
         <form class="inline" method="post" action="{{ url_for('logout') }}">
           <input type="hidden" name="_csrf" value="{{ csrf_token }}">
           <button type="submit" class="linkish">로그아웃</button>
         </form>
         <img class="avatar" src="{{ current_user.avatar }}" alt="">
-      {% else %}
+      {% elif current_site == 'dash' %}
         <a class="btn" href="{{ url_for('login') }}">Discord 로그인</a>
       {% endif %}
     </nav>

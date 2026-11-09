@@ -22,15 +22,19 @@ from auth_discord import (
     oauth_url,
 )
 from config import (
+    BOT_INTERNAL_TOKEN,
+    BOT_INTERNAL_URL,
     DISCORD_CLIENT_ID,
     FLASK_SECRET_KEY,
     MODULES,
     OWNER_DISCORD_IDS,
+    SESSION_COOKIE_DOMAIN,
     SESSION_COOKIE_SECURE,
     WEB_HOST,
     WEB_PORT,
 )
 from db import execute, fetch_one
+from hosts import URLS, resolve_site
 from services import (
     bot_guild_ids,
     ensure_guild_row,
@@ -48,15 +52,35 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
     SESSION_COOKIE_SECURE=SESSION_COOKIE_SECURE,
+    SESSION_COOKIE_DOMAIN=SESSION_COOKIE_DOMAIN,
     PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 7,
 )
 (__import__('pathlib').Path(app.config['SESSION_FILE_DIR'])).mkdir(parents=True, exist_ok=True)
 Session(app)
 
 
+def current_site():
+    return resolve_site(request.host)
+
+
+def site_required(*allowed):
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            if current_site() not in allowed:
+                abort(404)
+            return fn(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
 def login_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
+        if current_site() != 'dash':
+            return redirect(URLS['dash'] + '/login')
         if not session.get('user'):
             return redirect(url_for('login'))
         return fn(*args, **kwargs)
@@ -89,6 +113,13 @@ def require_guild_access(guild_id):
 
 @app.before_request
 def _csrf_bootstrap():
+    host = request.host.split(':')[0]
+    if host.replace('.', '').isdigit() or host in ('localhost', '127.0.0.1'):
+        app.config['SESSION_COOKIE_DOMAIN'] = None
+        app.config['SESSION_COOKIE_SECURE'] = False
+    else:
+        app.config['SESSION_COOKIE_DOMAIN'] = SESSION_COOKIE_DOMAIN
+        app.config['SESSION_COOKIE_SECURE'] = SESSION_COOKIE_SECURE
     ensure_csrf()
 
 
@@ -98,6 +129,8 @@ def inject_globals():
         'csrf_token': ensure_csrf(),
         'current_user': session.get('user'),
         'modules_meta': MODULES,
+        'site_urls': URLS,
+        'current_site': current_site(),
         'bot_invite_url': (
             f'https://discord.com/oauth2/authorize?client_id={DISCORD_CLIENT_ID}'
             f'&permissions=8&scope=bot%20applications.commands'
@@ -105,8 +138,44 @@ def inject_globals():
     }
 
 
+def service_status():
+    checks = {'web': True, 'database': False, 'bot': False}
+    try:
+        fetch_one('SELECT 1 AS ok')
+        checks['database'] = True
+    except Exception:
+        checks['database'] = False
+    try:
+        import requests
+
+        res = requests.get(
+            f'{BOT_INTERNAL_URL}/health',
+            headers={'X-Internal-Token': BOT_INTERNAL_TOKEN},
+            timeout=2,
+        )
+        checks['bot'] = res.ok
+    except Exception:
+        checks['bot'] = False
+    checks['ok'] = all(checks.values())
+    return checks
+
+
 @app.get('/')
 def index():
+    site = current_site()
+    if site == 'home':
+        return render_template('home.html')
+    if site == 'docs':
+        return render_template('docs.html')
+    if site == 'status':
+        return render_template('status.html', checks=service_status())
+    if site == 'api':
+        return {
+            'ok': True,
+            'service': 'moduly-api',
+            'docs': URLS['docs'],
+            'endpoints': ['/health', '/v1/status', '/v1/info'],
+        }
     if session.get('user'):
         return redirect(url_for('servers'))
     return render_template('index.html')
@@ -114,6 +183,8 @@ def index():
 
 @app.get('/login')
 def login():
+    if current_site() != 'dash':
+        return redirect(URLS['dash'] + '/login')
     state = new_state()
     session['oauth_state'] = state
     return redirect(oauth_url(state))
@@ -329,6 +400,24 @@ def update_moderation(guild_id):
 @app.get('/health')
 def health():
     return {'ok': True}
+
+
+@app.get('/v1/status')
+@site_required('api', 'status')
+def api_status():
+    return service_status()
+
+
+@app.get('/v1/info')
+@site_required('api')
+def api_info():
+    return {
+        'name': 'Modu Bot',
+        'domain': 'moduly.dev',
+        'sites': URLS,
+        'modules': [key for key, _ in MODULES],
+        'free': True,
+    }
 
 
 if __name__ == '__main__':

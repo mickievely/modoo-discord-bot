@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}서비스 상태 · Modu Bot{% endblock %}
+{% block content %}
+<section class="page">
+  <h1>서비스 상태</h1>
+  <p class="muted">웹, 데이터베이스, 봇 프로세스만 표시합니다. 토큰은 노출되지 않습니다.</p>
+  <div class="stats">
+    <div>
+      <span class="{{ 'ok' if checks.web else 'off' }}">{{ '정상' if checks.web else '중단' }}</span>
+      웹
+    </div>
+    <div>
+      <span class="{{ 'ok' if checks.database else 'off' }}">{{ '정상' if checks.database else '중단' }}</span>
+      PostgreSQL
+    </div>
+    <div>
+      <span class="{{ 'ok' if checks.bot else 'off' }}">{{ '정상' if checks.bot else '대기' }}</span>
+      Discord 봇
+    </div>
+  </div>
+  {% if not checks.bot %}
+    <p class="hint">봇은 Discord 토큰을 서버 .env에 넣은 뒤 systemd 서비스 <code>modoo-bot</code> 을 켜면 정상으로 바뀝니다.</p>
+  {% endif %}
+</section>
+{% endblock %}

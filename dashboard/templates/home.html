@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Modu Bot · 무료 디스코드 서버 관리{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">무료 · 멀티서버 · 통합 관리</p>
+  <h1>Modu Bot</h1>
+  <p class="lead">티켓, 인증, 환영, 자동역할, 제재, 로그, 건의를 한 봇에서. 서버 설정은 완전히 분리됩니다.</p>
+  <div class="actions">
+    <a class="btn primary" href="{{ site_urls.dash }}">대시보드</a>
+    <a class="btn ghost" href="{{ bot_invite_url }}" target="_blank" rel="noopener">봇 초대</a>
+    <a class="btn ghost" href="{{ site_urls.docs }}">사용 설명서</a>
+  </div>
+</section>
+<section class="grid home-grid">
+  <a class="server-card" href="{{ site_urls.dash }}"><strong>dash.moduly.dev</strong><span class="muted">서버별 설정 대시보드</span></a>
+  <a class="server-card" href="{{ site_urls.api }}"><strong>api.moduly.dev</strong><span class="muted">상태·정보 API</span></a>
+  <a class="server-card" href="{{ site_urls.docs }}"><strong>docs.moduly.dev</strong><span class="muted">설치와 명령어 안내</span></a>
+  <a class="server-card" href="{{ site_urls.status }}"><strong>status.moduly.dev</strong><span class="muted">웹·DB·봇 상태</span></a>
+</section>
+{% endblock %}

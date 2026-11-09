@@ -14,7 +14,7 @@ DISCORD_CLIENT_ID = os.getenv('DISCORD_CLIENT_ID', '')
 DISCORD_CLIENT_SECRET = os.getenv('DISCORD_CLIENT_SECRET', '')
 DISCORD_REDIRECT_URI = os.getenv(
     'DISCORD_REDIRECT_URI',
-    'http://192.168.0.99:8742/auth/callback',
+    'https://dash.moduly.dev/auth/callback',
 )
 DISCORD_BOT_INVITE_PERMISSIONS = os.getenv('DISCORD_BOT_INVITE_PERMISSIONS', '8')
 FLASK_SECRET_KEY = os.getenv('FLASK_SECRET_KEY', 'change-me')
@@ -22,7 +22,8 @@ WEB_HOST = os.getenv('WEB_HOST', '0.0.0.0')
 WEB_PORT = int(os.getenv('WEB_PORT', '8742'))
 BOT_INTERNAL_URL = f"http://{os.getenv('BOT_INTERNAL_HOST', '127.0.0.1')}:{os.getenv('BOT_INTERNAL_PORT', '8743')}"
 BOT_INTERNAL_TOKEN = os.getenv('BOT_INTERNAL_TOKEN', 'change-me-internal-token')
-SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'false').lower() == 'true'
+SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'true').lower() == 'true'
+SESSION_COOKIE_DOMAIN = os.getenv('SESSION_COOKIE_DOMAIN', '.moduly.dev')
 OWNER_DISCORD_IDS = [x.strip() for x in os.getenv('OWNER_DISCORD_IDS', '').split(',') if x.strip()]
 
 MODULES = [
