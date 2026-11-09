@@ -1,0 +1,359 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Guild {
+  id          String   @id @db.VarChar(32)
+  name        String?
+  icon        String?
+  ownerId     String?  @map("owner_id") @db.VarChar(32)
+  joinedAt    DateTime @default(now()) @map("joined_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  leftAt      DateTime? @map("left_at")
+
+  settings     GuildSettings?
+  modules      GuildModule[]
+  tickets      Ticket[]
+  ticketPanels TicketPanel[]
+  ticketCats   TicketCategory[]
+  verifications Verification[]
+  verifyPanel  VerificationPanel?
+  welcome      WelcomeSettings?
+  autoRoles    AutoRole[]
+  rolePanels   RolePanel[]
+  logs         LogSettings?
+  warnings     Warning[]
+  bans         BanRecord[]
+  suggestions  Suggestion[]
+  suggestionPanel SuggestionPanel?
+  auditLogs    AuditLog[]
+  moderation   ModerationSettings?
+
+  @@map("guilds")
+}
+
+model GuildSettings {
+  guildId          String   @id @map("guild_id") @db.VarChar(32)
+  locale           String   @default("ko")
+  prefix           String?  @db.VarChar(10)
+  adminRoleIds     String[] @default([]) @map("admin_role_ids")
+  modRoleIds       String[] @default([]) @map("mod_role_ids")
+  embedColor       Int      @default(5865) @map("embed_color")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@map("guild_settings")
+}
+
+model GuildModule {
+  id        String   @id @default(cuid())
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  moduleKey String   @map("module_key") @db.VarChar(32)
+  enabled   Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, moduleKey])
+  @@index([guildId])
+  @@map("guild_modules")
+}
+
+model TicketPanel {
+  id          String   @id @default(cuid())
+  guildId     String   @map("guild_id") @db.VarChar(32)
+  channelId   String?  @map("channel_id") @db.VarChar(32)
+  messageId   String?  @map("message_id") @db.VarChar(32)
+  title       String   @default("티켓 생성")
+  description String   @default("아래 버튼을 눌러 티켓을 생성하세요.")
+  buttonLabel String   @default("티켓 열기") @map("button_label")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId])
+  @@map("ticket_panels")
+}
+
+model TicketCategory {
+  id              String  @id @default(cuid())
+  guildId         String  @map("guild_id") @db.VarChar(32)
+  name            String
+  description     String?
+  emoji           String?
+  categoryChannelId String? @map("category_channel_id") @db.VarChar(32)
+  supportRoleIds  String[] @default([]) @map("support_role_ids")
+  maxPerUser      Int     @default(1) @map("max_per_user")
+  sortOrder       Int     @default(0) @map("sort_order")
+  enabled         Boolean @default(true)
+
+  guild   Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
+
+  @@index([guildId])
+  @@map("ticket_categories")
+}
+
+model Ticket {
+  id            String    @id @default(cuid())
+  guildId       String    @map("guild_id") @db.VarChar(32)
+  categoryId    String?   @map("category_id")
+  channelId     String    @unique @map("channel_id") @db.VarChar(32)
+  openerId      String    @map("opener_id") @db.VarChar(32)
+  assigneeId    String?   @map("assignee_id") @db.VarChar(32)
+  status        String    @default("open") @db.VarChar(16)
+  closeReason   String?   @map("close_reason")
+  openedAt      DateTime  @default(now()) @map("opened_at")
+  closedAt      DateTime? @map("closed_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  guild    Guild           @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  category TicketCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  messages TicketMessage[]
+
+  @@index([guildId, openerId, status])
+  @@index([guildId, status])
+  @@map("guild_tickets")
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String   @map("ticket_id")
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  authorId  String   @map("author_id") @db.VarChar(32)
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([guildId])
+  @@map("ticket_messages")
+}
+
+model VerificationPanel {
+  id            String   @id @default(cuid())
+  guildId       String   @unique @map("guild_id") @db.VarChar(32)
+  channelId     String?  @map("channel_id") @db.VarChar(32)
+  messageId     String?  @map("message_id") @db.VarChar(32)
+  title         String   @default("서버 인증")
+  description   String   @default("아래 버튼을 눌러 인증을 완료하세요.")
+  buttonLabel   String   @default("인증하기") @map("button_label")
+  roleId        String?  @map("role_id") @db.VarChar(32)
+  failLimit     Int      @default(5) @map("fail_limit")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@map("verification_panels")
+}
+
+model Verification {
+  id        String   @id @default(cuid())
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  userId    String   @map("user_id") @db.VarChar(32)
+  success   Boolean
+  failCount Int      @default(0) @map("fail_count")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, userId])
+  @@index([guildId])
+  @@map("guild_verifications")
+}
+
+model WelcomeSettings {
+  guildId           String  @id @map("guild_id") @db.VarChar(32)
+  welcomeEnabled    Boolean @default(false) @map("welcome_enabled")
+  leaveEnabled      Boolean @default(false) @map("leave_enabled")
+  welcomeChannelId  String? @map("welcome_channel_id") @db.VarChar(32)
+  leaveChannelId    String? @map("leave_channel_id") @db.VarChar(32)
+  welcomeMessage    String  @default("{user} 님, **{server}**에 오신 것을 환영합니다!") @map("welcome_message")
+  leaveMessage      String  @default("{user} 님이 서버를 떠났습니다.") @map("leave_message")
+  welcomeTitle      String  @default("환영합니다") @map("welcome_title")
+  leaveTitle        String  @default("안녕히 가세요") @map("leave_title")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@map("guild_welcome_settings")
+}
+
+model AutoRole {
+  id      String  @id @default(cuid())
+  guildId String  @map("guild_id") @db.VarChar(32)
+  roleId  String  @map("role_id") @db.VarChar(32)
+  enabled Boolean @default(true)
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, roleId])
+  @@index([guildId])
+  @@map("guild_autoroles")
+}
+
+model RolePanel {
+  id          String   @id @default(cuid())
+  guildId     String   @map("guild_id") @db.VarChar(32)
+  channelId   String?  @map("channel_id") @db.VarChar(32)
+  messageId   String?  @map("message_id") @db.VarChar(32)
+  title       String   @default("역할 선택")
+  description String   @default("원하는 역할을 선택하세요.")
+  multiSelect Boolean  @default(true) @map("multi_select")
+  roleIds     String[] @default([]) @map("role_ids")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId])
+  @@map("role_panels")
+}
+
+model LogSettings {
+  guildId              String  @id @map("guild_id") @db.VarChar(32)
+  channelId            String? @map("channel_id") @db.VarChar(32)
+  messageDelete        Boolean @default(true) @map("message_delete")
+  messageEdit          Boolean @default(true) @map("message_edit")
+  memberJoin           Boolean @default(true) @map("member_join")
+  memberLeave          Boolean @default(true) @map("member_leave")
+  roleChange           Boolean @default(true) @map("role_change")
+  channelCreate        Boolean @default(true) @map("channel_create")
+  channelDelete        Boolean @default(true) @map("channel_delete")
+  memberModeration     Boolean @default(true) @map("member_moderation")
+  voiceJoinLeave       Boolean @default(false) @map("voice_join_leave")
+  ticketEvents         Boolean @default(true) @map("ticket_events")
+  verificationEvents   Boolean @default(true) @map("verification_events")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@map("guild_log_settings")
+}
+
+model ModerationSettings {
+  guildId           String @id @map("guild_id") @db.VarChar(32)
+  warnLimit         Int    @default(3) @map("warn_limit")
+  warnAction        String @default("timeout") @map("warn_action") @db.VarChar(16)
+  timeoutMinutes    Int    @default(60) @map("timeout_minutes")
+  logChannelId      String? @map("log_channel_id") @db.VarChar(32)
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@map("guild_moderation_settings")
+}
+
+model Warning {
+  id        String   @id @default(cuid())
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  userId    String   @map("user_id") @db.VarChar(32)
+  moderatorId String @map("moderator_id") @db.VarChar(32)
+  reason    String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, userId, active])
+  @@map("guild_warnings")
+}
+
+model BanRecord {
+  id          String   @id @default(cuid())
+  guildId     String   @map("guild_id") @db.VarChar(32)
+  userId      String   @map("user_id") @db.VarChar(32)
+  moderatorId String   @map("moderator_id") @db.VarChar(32)
+  reason      String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  liftedAt    DateTime? @map("lifted_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, userId])
+  @@map("guild_bans")
+}
+
+model SuggestionPanel {
+  id          String  @id @default(cuid())
+  guildId     String  @unique @map("guild_id") @db.VarChar(32)
+  channelId   String? @map("channel_id") @db.VarChar(32)
+  messageId   String? @map("message_id") @db.VarChar(32)
+  title       String  @default("건의하기")
+  description String  @default("아래 버튼으로 건의를 등록하세요.")
+  reviewChannelId String? @map("review_channel_id") @db.VarChar(32)
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@map("suggestion_panels")
+}
+
+model Suggestion {
+  id          String   @id @default(cuid())
+  guildId     String   @map("guild_id") @db.VarChar(32)
+  authorId    String   @map("author_id") @db.VarChar(32)
+  content     String
+  status      String   @default("pending") @db.VarChar(16)
+  adminReply  String?  @map("admin_reply")
+  upvotes     Int      @default(0)
+  downvotes   Int      @default(0)
+  messageId   String?  @map("message_id") @db.VarChar(32)
+  channelId   String?  @map("channel_id") @db.VarChar(32)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  votes SuggestionVote[]
+
+  @@index([guildId, status])
+  @@map("guild_suggestions")
+}
+
+model SuggestionVote {
+  id           String @id @default(cuid())
+  suggestionId String @map("suggestion_id")
+  guildId      String @map("guild_id") @db.VarChar(32)
+  userId       String @map("user_id") @db.VarChar(32)
+  value        Int
+
+  suggestion Suggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+
+  @@unique([suggestionId, userId])
+  @@index([guildId])
+  @@map("suggestion_votes")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  actorId   String?  @map("actor_id") @db.VarChar(32)
+  action    String
+  targetId  String?  @map("target_id") @db.VarChar(32)
+  detail    Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, createdAt])
+  @@map("audit_logs")
+}
+
+model DashboardSession {
+  id        String   @id
+  userId    String   @map("user_id") @db.VarChar(32)
+  username  String?
+  avatar    String?
+  accessToken String @map("access_token")
+  refreshToken String? @map("refresh_token")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("dashboard_sessions")
+}
