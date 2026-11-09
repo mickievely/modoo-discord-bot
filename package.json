@@ -1,0 +1,35 @@
+{
+  "name": "modoo-discord-bot",
+  "version": "1.0.0",
+  "description": "무료 멀티서버 Discord 통합 관리 봇",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "register-commands": "node src/bot/register-commands.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@prisma/client": "^6.16.2",
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.4.7",
+    "uuid": "^11.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "prisma": "^6.16.2"
+  },
+  "allowScripts": {
+    "@prisma/client@6.16.2": true,
+    "prisma@6.16.2": true,
+    "@prisma/engines@6.16.2": true
+  }
+}
