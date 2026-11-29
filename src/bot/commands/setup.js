@@ -5,15 +5,24 @@ import {
 } from 'discord.js';
 import { prisma } from '../../database/client.js';
 import { isGuildAdmin } from '../../utils/permissions.js';
-import { buildTicketPanel } from '../../modules/tickets/index.js';
-import { buildVerificationPanel } from '../../modules/verification/index.js';
-import { buildRolePanel } from '../../modules/autoroles/index.js';
-import { buildSuggestionPanel } from '../../modules/suggestions/index.js';
 import { invalidateGuild } from '../../services/guild-cache.js';
+import { publishPanel } from '../publish-panel.js';
+
+export const ticketCommand = new SlashCommandBuilder()
+  .setName('티켓')
+  .setDescription('티켓 안내 패널을 이 채널에 바로 올립니다')
+  .addChannelOption((o) =>
+    o
+      .setName('채널')
+      .setDescription('올릴 채널. 비우면 지금 채널')
+      .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+  )
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  .toJSON();
 
 export const setupCommand = new SlashCommandBuilder()
   .setName('설정패널')
-  .setDescription('기능 패널을 현재 채널에 게시합니다')
+  .setDescription('티켓·인증·역할·건의 안내를 채널에 올립니다')
   .addStringOption((o) =>
     o
       .setName('종류')
@@ -25,6 +34,12 @@ export const setupCommand = new SlashCommandBuilder()
         { name: '역할선택', value: 'autoroles' },
         { name: '건의', value: 'suggestions' },
       ),
+  )
+  .addChannelOption((o) =>
+    o
+      .setName('채널')
+      .setDescription('올릴 채널. 비우면 지금 채널')
+      .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
   )
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .toJSON();
@@ -51,21 +66,6 @@ export const moduleCommand = new SlashCommandBuilder()
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .toJSON();
 
-export const ticketCategoryCommand = new SlashCommandBuilder()
-  .setName('티켓카테고리')
-  .setDescription('티켓 카테고리를 추가합니다')
-  .addStringOption((o) => o.setName('이름').setDescription('카테고리 이름').setRequired(true))
-  .addChannelOption((o) =>
-    o
-      .setName('분류채널')
-      .setDescription('생성될 티켓의 상위 카테고리 채널')
-      .addChannelTypes(ChannelType.GuildCategory),
-  )
-  .addRoleOption((o) => o.setName('지원역할').setDescription('티켓을 볼 수 있는 역할'))
-  .addIntegerOption((o) => o.setName('인한도').setDescription('유저당 최대 티켓 수'))
-  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .toJSON();
-
 export async function handleSetupCommands(interaction) {
   if (!interaction.isChatInputCommand()) return false;
   if (!(await isGuildAdmin(interaction.member))) {
@@ -89,99 +89,34 @@ export async function handleSetupCommands(interaction) {
     return true;
   }
 
-  if (interaction.commandName === '티켓카테고리') {
-    const name = interaction.options.getString('이름', true);
-    const parent = interaction.options.getChannel('분류채널');
-    const role = interaction.options.getRole('지원역할');
-    const maxPerUser = interaction.options.getInteger('인한도') ?? 1;
-
-    await prisma.ticketCategory.create({
-      data: {
+  if (interaction.commandName === '티켓') {
+    const channel = interaction.options.getChannel('채널') || interaction.channel;
+    try {
+      await publishPanel(interaction.client, {
         guildId: interaction.guildId,
-        name,
-        categoryChannelId: parent?.id ?? null,
-        supportRoleIds: role ? [role.id] : [],
-        maxPerUser,
-      },
-    });
-
-    const existingPanel = await prisma.ticketPanel.findFirst({ where: { guildId: interaction.guildId } });
-    if (!existingPanel) {
-      await prisma.ticketPanel.create({ data: { guildId: interaction.guildId } });
+        kind: 'tickets',
+        channelId: channel.id,
+      });
+      await interaction.reply({ content: `티켓 패널을 <#${channel.id}> 에 올렸어요.`, ephemeral: true });
+    } catch (err) {
+      await interaction.reply({ content: `올리지 못했어요. ${String(err.message || err)}`, ephemeral: true });
     }
-
-    await interaction.reply({ content: `티켓 카테고리 **${name}** 을(를) 추가했습니다.`, ephemeral: true });
     return true;
   }
 
   if (interaction.commandName === '설정패널') {
     const kind = interaction.options.getString('종류', true);
-    let payload;
-    if (kind === 'tickets') payload = await buildTicketPanel(interaction.guildId);
-    else if (kind === 'verification') payload = await buildVerificationPanel(interaction.guildId);
-    else if (kind === 'autoroles') payload = await buildRolePanel(interaction.guildId);
-    else if (kind === 'suggestions') payload = await buildSuggestionPanel(interaction.guildId);
-    else {
-      await interaction.reply({ content: '알 수 없는 패널입니다.', ephemeral: true });
-      return true;
-    }
-
-    const msg = await interaction.channel.send(payload);
-    if (kind === 'tickets') {
-      const panel = await prisma.ticketPanel.findFirst({ where: { guildId: interaction.guildId } });
-      if (panel) {
-        await prisma.ticketPanel.update({
-          where: { id: panel.id },
-          data: { channelId: interaction.channel.id, messageId: msg.id },
-        });
-      } else {
-        await prisma.ticketPanel.create({
-          data: {
-            guildId: interaction.guildId,
-            channelId: interaction.channel.id,
-            messageId: msg.id,
-          },
-        });
-      }
-    } else if (kind === 'verification') {
-      await prisma.verificationPanel.upsert({
-        where: { guildId: interaction.guildId },
-        create: {
-          guildId: interaction.guildId,
-          channelId: interaction.channel.id,
-          messageId: msg.id,
-        },
-        update: { channelId: interaction.channel.id, messageId: msg.id },
+    const channel = interaction.options.getChannel('채널') || interaction.channel;
+    try {
+      await publishPanel(interaction.client, {
+        guildId: interaction.guildId,
+        kind,
+        channelId: channel.id,
       });
-    } else if (kind === 'autoroles') {
-      const panel = await prisma.rolePanel.findFirst({ where: { guildId: interaction.guildId } });
-      if (panel) {
-        await prisma.rolePanel.update({
-          where: { id: panel.id },
-          data: { channelId: interaction.channel.id, messageId: msg.id },
-        });
-      } else {
-        await prisma.rolePanel.create({
-          data: {
-            guildId: interaction.guildId,
-            channelId: interaction.channel.id,
-            messageId: msg.id,
-          },
-        });
-      }
-    } else if (kind === 'suggestions') {
-      await prisma.suggestionPanel.upsert({
-        where: { guildId: interaction.guildId },
-        create: {
-          guildId: interaction.guildId,
-          channelId: interaction.channel.id,
-          messageId: msg.id,
-        },
-        update: { channelId: interaction.channel.id, messageId: msg.id },
-      });
+      await interaction.reply({ content: `<#${channel.id}> 에 올렸어요.`, ephemeral: true });
+    } catch (err) {
+      await interaction.reply({ content: `올리지 못했어요. ${String(err.message || err)}`, ephemeral: true });
     }
-
-    await interaction.reply({ content: '패널을 게시했습니다.', ephemeral: true });
     return true;
   }
 

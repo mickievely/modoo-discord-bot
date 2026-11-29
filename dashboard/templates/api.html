@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% block title %}API 문서 · Modu{% endblock %}
+{% block body_class %}is-docs{% endblock %}
+{% block workspace_class %}workspace-docs{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='landing.js') }}?v=21"></script>
+{% endblock %}
+{% block content %}
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="land-progress" data-progress></div>
+<div class="api-shell">
+  <aside class="docs-side">
+    <p class="side-label">시작</p>
+    <a href="#overview">개요</a>
+    <a href="#auth">인증</a>
+    <a href="#errors">응답</a>
+    <p class="side-label">조회</p>
+    <a href="#health"><span class="side-get">GET</span> /health</a>
+    <a href="#info"><span class="side-get">GET</span> /v1/info</a>
+    <a href="#status"><span class="side-get">GET</span> /v1/status</a>
+    <a href="#invite"><span class="side-get">GET</span> /v1/invite</a>
+    <a href="#modules"><span class="side-get">GET</span> /v1/modules</a>
+    <a href="#commands"><span class="side-get">GET</span> /v1/commands</a>
+    <p class="side-label">기타</p>
+    <a href="#openapi">OpenAPI</a>
+    <a href="{{ site_urls.docs }}">사용 안내</a>
+  </aside>
+
+  <article class="docs-body api-body">
+    <header class="api-hero">
+      <p class="eyebrow">공개 조회</p>
+      <h1>Modu API</h1>
+      <p class="lead">키 없이 바로 부를 수 있습니다. 서버 설정 변경은 내 서버에서만 합니다.</p>
+      <div class="base-bar">
+        <span class="kicker">베이스</span>
+        <code>https://api.moduly.dev</code>
+        <button class="btn ghost" type="button" data-copy="https://api.moduly.dev">복사</button>
+      </div>
+    </header>
+
+    <section class="api-card" id="overview">
+      <h2>개요</h2>
+      <p>모든 응답은 JSON입니다. 성공하면 대부분 <code>ok: true</code> 가 들어 있습니다.</p>
+      <div class="api-split">
+        <div>
+          <p class="kicker">예시</p>
+          <pre class="code-block">curl https://api.moduly.dev/</pre>
+        </div>
+        <div class="try-pane">
+          <div class="endpoint-head"><span class="method">GET</span><span class="path">/</span></div>
+          <pre class="code-block" data-result>{
+  "ok": true,
+  "name": "Modu API",
+  "version": "v1"
+}</pre>
+          <button class="btn ghost" type="button" data-try="https://api.moduly.dev/">지금 호출</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="api-card" id="auth">
+      <h2>인증</h2>
+      <p>공개 GET은 헤더가 필요 없습니다. 다른 사이트에서도 읽을 수 있게 열려 있습니다.</p>
+    </section>
+
+    <section class="api-card" id="errors">
+      <h2>응답</h2>
+      <table class="cmd-table">
+        <thead><tr><th>코드</th><th>의미</th></tr></thead>
+        <tbody>
+          <tr><td><code>200</code></td><td>정상. JSON 본문</td></tr>
+          <tr><td><code>204</code></td><td>미리 확인 요청</td></tr>
+          <tr><td><code>404</code></td><td>없는 주소</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="api-card endpoint" id="health">
+      <div class="endpoint-head">
+        <span class="method">GET</span>
+        <span class="path">/health</span>
+        <button class="btn ghost" type="button" data-copy="https://api.moduly.dev/health">복사</button>
+      </div>
+      <p>살아 있는지만 확인합니다.</p>
+      <div class="api-split">
+        <table class="cmd-table">
+          <thead><tr><th>필드</th><th>설명</th></tr></thead>
+          <tbody><tr><td><code>ok</code></td><td>항상 true</td></tr></tbody>
+        </table>
+        <div class="try-pane">
+          <pre class="code-block" data-result>{"ok": true}</pre>
+          <button class="btn ghost" type="button" data-try="https://api.moduly.dev/health">호출해 보기</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="api-card endpoint" id="info">
+      <div class="endpoint-head">
+        <span class="method">GET</span>
+        <span class="path">/v1/info</span>
+        <button class="btn ghost" type="button" data-copy="https://api.moduly.dev/v1/info">복사</button>
+      </div>
+      <p>이름, 주소, 기능, 초대 링크를 돌려줍니다.</p>
+      <div class="api-split">
+        <table class="cmd-table">
+          <thead><tr><th>필드</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td><code>name</code></td><td>서비스 이름</td></tr>
+            <tr><td><code>domain</code></td><td>기본 도메인</td></tr>
+            <tr><td><code>sites</code></td><td>홈, 내 서버, 문서, 상태, API 주소</td></tr>
+            <tr><td><code>modules</code></td><td>켤 수 있는 기능</td></tr>
+            <tr><td><code>invite</code></td><td>짧은 초대 주소</td></tr>
+            <tr><td><code>free</code></td><td>항상 true</td></tr>
+          </tbody>
+        </table>
+        <div class="try-pane">
+          <pre class="code-block" data-result>GET /v1/info</pre>
+          <button class="btn ghost" type="button" data-try="https://api.moduly.dev/v1/info">호출해 보기</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="api-card endpoint" id="status">
+      <div class="endpoint-head">
+        <span class="method">GET</span>
+        <span class="path">/v1/status</span>
+        <button class="btn ghost" type="button" data-copy="https://api.moduly.dev/v1/status">복사</button>
+      </div>
+      <p>홈페이지, 저장소, 봇이 살아있는지와 이용 중인 서버·사람 수를 돌려줍니다.</p>
+      <div class="api-split">
+        <table class="cmd-table">
+          <thead><tr><th>필드</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td><code>ok</code></td><td>세 곳이 모두 살아있으면 true</td></tr>
+            <tr><td><code>web</code></td><td>홈페이지</td></tr>
+            <tr><td><code>database</code></td><td>저장소</td></tr>
+            <tr><td><code>bot</code></td><td>봇</td></tr>
+            <tr><td><code>guilds</code></td><td>지금 연결된 서버 수</td></tr>
+            <tr><td><code>members</code></td><td>그 서버들의 사람 수 합계</td></tr>
+          </tbody>
+        </table>
+        <div class="try-pane">
+          <pre class="code-block" data-result>GET /v1/status</pre>
+          <button class="btn ghost" type="button" data-try="https://api.moduly.dev/v1/status">호출해 보기</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="api-card endpoint" id="invite">
+      <div class="endpoint-head">
+        <span class="method">GET</span>
+        <span class="path">/v1/invite</span>
+        <button class="btn ghost" type="button" data-copy="https://api.moduly.dev/v1/invite">복사</button>
+      </div>
+      <p>짧은 초대 주소와 Discord 초대 주소를 돌려줍니다.</p>
+      <div class="api-split">
+        <table class="cmd-table">
+          <thead><tr><th>필드</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td><code>url</code></td><td>https://moduly.dev/bot</td></tr>
+            <tr><td><code>discord</code></td><td>바로 연결되는 Discord 주소</td></tr>
+          </tbody>
+        </table>
+        <div class="try-pane">
+          <pre class="code-block" data-result>GET /v1/invite</pre>
+          <button class="btn ghost" type="button" data-try="https://api.moduly.dev/v1/invite">호출해 보기</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="api-card endpoint" id="modules">
+      <div class="endpoint-head">
+        <span class="method">GET</span>
+        <span class="path">/v1/modules</span>
+        <button class="btn ghost" type="button" data-copy="https://api.moduly.dev/v1/modules">복사</button>
+      </div>
+      <p>켤 수 있는 기능 목록입니다.</p>
+      <div class="try-pane">
+        <pre class="code-block" data-result>GET /v1/modules</pre>
+        <button class="btn ghost" type="button" data-try="https://api.moduly.dev/v1/modules">호출해 보기</button>
+      </div>
+    </section>
+
+    <section class="api-card endpoint" id="commands">
+      <div class="endpoint-head">
+        <span class="method">GET</span>
+        <span class="path">/v1/commands</span>
+        <button class="btn ghost" type="button" data-copy="https://api.moduly.dev/v1/commands">복사</button>
+      </div>
+      <p>서버에서 쓰는 명령어 목록입니다.</p>
+      <div class="try-pane">
+        <pre class="code-block" data-result>GET /v1/commands</pre>
+        <button class="btn ghost" type="button" data-try="https://api.moduly.dev/v1/commands">호출해 보기</button>
+      </div>
+    </section>
+
+    <section class="api-card" id="openapi">
+      <h2>OpenAPI</h2>
+      <p>기계가 읽는 명세입니다.</p>
+      <div class="base-bar">
+        <code>https://api.moduly.dev/openapi.json</code>
+        <a class="btn ghost" href="https://api.moduly.dev/openapi.json">열기</a>
+        <button class="btn ghost" type="button" data-copy="https://api.moduly.dev/openapi.json">복사</button>
+      </div>
+      <pre class="code-block">curl https://api.moduly.dev/v1/info
+curl https://api.moduly.dev/v1/commands
+curl https://api.moduly.dev/openapi.json</pre>
+    </section>
+  </article>
+</div>
+{% endblock %}

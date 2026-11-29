@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}{{ heading }} · Modu{% endblock %}
+{% block body_class %}is-docs{% endblock %}
+{% block workspace_class %}workspace-docs{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='landing.js') }}?v=22"></script>
+{% endblock %}
+{% block content %}
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="land-progress" data-progress></div>
+<div class="api-shell">
+  <aside class="docs-side">
+    <p class="side-label">문서</p>
+    <a href="{{ site_urls.home }}/terms" class="{{ 'on' if kind == 'terms' else '' }}">이용 약관</a>
+    <a href="{{ site_urls.home }}/privacy" class="{{ 'on' if kind == 'privacy' else '' }}">개인정보</a>
+    <p class="side-label">바로 가기</p>
+    <a href="{{ site_urls.home }}">홈</a>
+    <a href="{{ site_urls.docs }}">안내</a>
+    <a href="{{ bot_invite_url }}">초대</a>
+  </aside>
+  <article class="docs-body api-body">
+    <header class="api-hero">
+      <p class="eyebrow">Modu</p>
+      <h1>{{ heading }}</h1>
+      <p class="lead">{{ lead }}</p>
+    </header>
+    {% for section in sections %}
+      <section class="api-card">
+        <h2>{{ section.title }}</h2>
+        {% for p in section.paras %}
+          <p>{{ p }}</p>
+        {% endfor %}
+      </section>
+    {% endfor %}
+  </article>
+</div>
+{% endblock %}

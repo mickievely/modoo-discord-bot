@@ -1,5 +1,6 @@
 import { prisma } from '../database/client.js';
 import { invalidateGuild } from './guild-cache.js';
+import { seedTicketDefaults } from './ticket-defaults.js';
 
 const DEFAULT_MODULES = [
   'tickets',
@@ -75,6 +76,8 @@ export async function ensureGuild(guild) {
         update: {},
       });
     }
+
+    await seedTicketDefaults(tx, guildId);
   });
 
   invalidateGuild(guildId);

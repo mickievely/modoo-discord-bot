@@ -1,20 +1,105 @@
 {% extends 'base.html' %}
-{% block title %}내 서버 · 모두의 봇{% endblock %}
+{% block title %}내 서버 · Modu{% endblock %}
+{% block body_class %}is-space{% endblock %}
+{% block workspace_class %}workspace-space{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='landing.js') }}?v=21"></script>
+{% endblock %}
 {% block content %}
-<section class="page">
-  <h1>내 서버</h1>
-  <p class="muted">관리자 권한이 있는 서버만 표시됩니다.</p>
-  <div class="grid">
-    {% for g in guilds %}
-      <a class="server-card" href="{{ url_for('server_detail', guild_id=g.id) }}">
-        <strong>{{ g.name }}</strong>
-        <span class="badge {{ 'on' if g.bot_joined else 'off' }}">
-          {{ '봇 참여중' if g.bot_joined else '봇 미참여' }}
-        </span>
-      </a>
-    {% else %}
-      <p>관리 가능한 서버가 없습니다.</p>
-    {% endfor %}
-  </div>
-</section>
+{% set need_invite = server_count - joined_count %}
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="dash-screen">
+  <article class="card hero-card dash-hello">
+    <p class="kicker">{{ current_user.username }}님, 안녕하세요</p>
+    <p class="big">내 서버</p>
+    <p class="muted">관리 {{ server_count }}곳 · 연결 {{ joined_count }}곳 · 초대 필요 {{ need_invite }}곳</p>
+  </article>
+
+  <section class="live-board compact">
+    <article class="live-hero">
+      <span class="live-dot {{ 'on' if checks.bot else 'off' }}"></span>
+      <strong>{{ '봇 켜짐' if checks.bot else '봇 대기' }}</strong>
+      <p>{{ checks.guilds }}곳 서버에서 이용 중</p>
+    </article>
+    <article>
+      <p class="kicker">관리 중</p>
+      <p class="num" data-count="{{ server_count }}">0</p>
+      <p class="muted">권한이 있는 서버</p>
+    </article>
+    <article>
+      <p class="kicker">연결되어 있음</p>
+      <p class="num" data-count="{{ joined_count }}">0</p>
+      <p class="muted">봇이 들어와 있는 곳</p>
+    </article>
+    <article>
+      <p class="kicker">초대 필요</p>
+      <p class="num" data-count="{{ need_invite }}">0</p>
+      <p class="muted">아직 봇이 없는 곳</p>
+    </article>
+  </section>
+
+  <section class="dash-body">
+    <section class="dash-panel">
+      <div class="panel-head">
+        <div>
+          <h2>서버 목록</h2>
+          <p class="muted">카드를 눌러 기능을 켜고, 안내를 바로 올리세요</p>
+        </div>
+        <span class="panel-tag">{{ server_count }}곳</span>
+      </div>
+      <input class="search" data-filter placeholder="서버 이름 찾기">
+      <div class="server-grid fill-grid">
+        {% for g in guilds %}
+          <a class="server-card glow" data-server="{{ g.name|lower }}" href="{{ url_for('server_detail', guild_id=g.id) }}">
+            <div class="row">
+              {% if g.icon %}
+                <img src="https://cdn.discordapp.com/icons/{{ g.id }}/{{ g.icon }}.png?size=64" alt="">
+              {% else %}
+                <span class="ph">{{ g.name[:1] }}</span>
+              {% endif %}
+              <strong>{{ g.name }}</strong>
+            </div>
+            <span class="badge {{ 'on' if g.bot_joined else 'off' }}">
+              {{ '연결됨' if g.bot_joined else '초대 필요' }}
+            </span>
+          </a>
+        {% else %}
+          <article class="card">
+            <h3>아직 보여줄 서버가 없어요</h3>
+            <p class="muted">서버 관리 권한이 있는 계정으로 들어와 주세요.</p>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <aside class="dash-rail">
+      <section class="dash-panel accent-panel">
+        <div class="panel-head">
+          <div>
+            <h2>바로 초대</h2>
+            <p class="muted">이 주소 하나면 들어갑니다</p>
+          </div>
+        </div>
+        <p class="invite-url">moduly.dev/bot</p>
+        <div class="actions" style="margin-top:12px">
+          <a class="btn primary" href="{{ bot_invite_url }}">초대하기</a>
+          <button class="btn ghost" type="button" data-copy="https://moduly.dev/bot">복사</button>
+        </div>
+      </section>
+      <section class="dash-panel">
+        <div class="panel-head">
+          <div>
+            <h2>한눈에</h2>
+            <p class="muted">연결됨 {{ joined_count }} · 초대 필요 {{ need_invite }}</p>
+          </div>
+        </div>
+        <canvas data-chart="bars" data-values="{{ joined_count }},{{ need_invite if need_invite else 1 }}" class="chart"></canvas>
+        <div class="legend" style="margin-top:10px">
+          <span><i class="dot" style="background:#c4d4ff"></i>연결됨</span>
+          <span><i class="dot" style="background:#2a3148"></i>초대 필요</span>
+        </div>
+      </section>
+    </aside>
+  </section>
+</div>
 {% endblock %}

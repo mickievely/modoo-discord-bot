@@ -4,7 +4,6 @@ import {
   TextInputBuilder,
   TextInputStyle,
   ActionRowBuilder,
-  SeparatorSpacingSize,
 } from 'discord.js';
 import { prisma } from '../../database/client.js';
 import { getGuildBundle, isModuleEnabled } from '../../services/guild-cache.js';
@@ -13,7 +12,7 @@ import {
   actionRow,
   button,
   container,
-  separator,
+  sectionWithButton,
   text,
   v2Payload,
 } from '../../bot/components/v2.js';
@@ -22,21 +21,19 @@ export const moduleKey = 'suggestions';
 
 export async function buildSuggestionPanel(guildId) {
   const panel = await prisma.suggestionPanel.findUnique({ where: { guildId } });
-  const box = container(0xeb459e)
-    .addTextDisplayComponents(
-      text(`## ${panel?.title ?? '건의하기'}`),
-      text(panel?.description ?? '버튼을 눌러 건의를 등록하세요.'),
-    )
-    .addSeparatorComponents(separator(SeparatorSpacingSize.Small))
-    .addActionRowComponents(
-      actionRow(
-        button({
-          customId: `suggest:open:${guildId}`,
-          label: '건의 등록',
-          style: ButtonStyle.Primary,
-        }),
-      ),
-    );
+  const box = container(0xeb459e).addSectionComponents(
+    sectionWithButton(
+      [
+        text(`## ${panel?.title ?? '건의하기'}`),
+        text(panel?.description ?? '버튼을 눌러 의견을 남겨 주세요.'),
+      ],
+      button({
+        customId: `suggest:open:${guildId}`,
+        label: '건의 등록',
+        style: ButtonStyle.Primary,
+      }),
+    ),
+  );
   return v2Payload([box]);
 }
 

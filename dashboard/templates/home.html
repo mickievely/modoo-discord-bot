@@ -1,20 +1,206 @@
 {% extends 'base.html' %}
-{% block title %}Modu Bot · 무료 디스코드 서버 관리{% endblock %}
+{% block title %}Modu · 당신의 디스코드를 더 특별하게{% endblock %}
+{% block body_class %}is-home{% endblock %}
+{% block workspace_class %}workspace-home{% endblock %}
+{% block extra_head %}{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='landing.js') }}?v=21"></script>
+{% endblock %}
 {% block content %}
-<section class="hero">
-  <p class="eyebrow">무료 · 멀티서버 · 통합 관리</p>
-  <h1>Modu Bot</h1>
-  <p class="lead">티켓, 인증, 환영, 자동역할, 제재, 로그, 건의를 한 봇에서. 서버 설정은 완전히 분리됩니다.</p>
-  <div class="actions">
-    <a class="btn primary" href="{{ site_urls.dash }}">대시보드</a>
-    <a class="btn ghost" href="{{ bot_invite_url }}" target="_blank" rel="noopener">봇 초대</a>
-    <a class="btn ghost" href="{{ site_urls.docs }}">사용 설명서</a>
-  </div>
-</section>
-<section class="grid home-grid">
-  <a class="server-card" href="{{ site_urls.dash }}"><strong>dash.moduly.dev</strong><span class="muted">서버별 설정 대시보드</span></a>
-  <a class="server-card" href="{{ site_urls.api }}"><strong>api.moduly.dev</strong><span class="muted">상태·정보 API</span></a>
-  <a class="server-card" href="{{ site_urls.docs }}"><strong>docs.moduly.dev</strong><span class="muted">설치와 명령어 안내</span></a>
-  <a class="server-card" href="{{ site_urls.status }}"><strong>status.moduly.dev</strong><span class="muted">웹·DB·봇 상태</span></a>
-</section>
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="land-progress" data-progress></div>
+
+<div class="land">
+  <section class="land-hero">
+    <p class="eyebrow hero-in">무료 · 서버마다 따로</p>
+    <h1 class="hero-in">당신의 디스코드를<br><em>더 특별하게</em></h1>
+    <p class="lead hero-in">티켓, 인증, 자동 역할, 기록, 제재, 건의까지 한곳에서.<br>서버마다 설정이 완전히 나뉘고, 끝까지 무료입니다.</p>
+    <div class="actions land-actions hero-in">
+      <a class="btn primary" href="{{ bot_invite_url }}">서버에 초대</a>
+      <a class="btn ghost" href="{{ site_urls.dash }}">내 서버 보기</a>
+    </div>
+    <p class="invite-chip hero-in">
+      초대 주소
+      <a href="{{ bot_invite_url }}">moduly.dev/bot</a>
+      <button type="button" data-copy="https://moduly.dev/bot">복사</button>
+    </p>
+    <div class="land-stats hero-in">
+      <article>
+        <p class="kicker">이용 중</p>
+        <p class="num" data-count="{{ checks.guilds }}">0</p>
+        <p class="muted">서버</p>
+      </article>
+      <article>
+        <p class="kicker">함께하는 사람</p>
+        <p class="num" data-count="{{ checks.members }}">0</p>
+        <p class="muted">멤버 합계</p>
+      </article>
+      <article>
+        <p class="kicker">봇</p>
+        <p class="num live-num">
+          <span class="live-dot {{ 'on' if checks.bot else 'off' }}"></span>
+          {{ '켜짐' if checks.bot else '대기' }}
+        </p>
+      </article>
+    </div>
+    <a class="scroll-hint" href="#features">아래로 내려보세요</a>
+  </section>
+
+  <section class="land-section" id="features">
+    <p class="eyebrow reveal">기능</p>
+    <h2 class="reveal">필요한 것만 켜면 끝나요</h2>
+    <p class="lead reveal">한 서버의 설정이 다른 서버로 섞이지 않습니다.</p>
+    <div class="feat-grid">
+      <article class="feat feat-lg feat-ticket reveal" data-delay="0">
+        <div class="feat-visual">
+          <div class="mock-row"><i></i><i></i><i></i></div>
+          <div class="mock-ticket">
+            <b>문의 · 민준</b>
+            <em>열림</em>
+          </div>
+          <div class="mock-ticket dim">
+            <b>신고 · 하은</b>
+            <em>닫힘</em>
+          </div>
+        </div>
+        <div class="feat-copy">
+          <span class="feat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14v12H5z" stroke="currentColor" stroke-width="1.8"/><path d="M8 7V5h8v2M9 12h6M9 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+          <strong>티켓</strong>
+          <p>문의 방을 열고 닫습니다</p>
+        </div>
+      </article>
+
+      <article class="feat feat-verify reveal" data-delay="80">
+        <div class="feat-visual center">
+          <span class="mock-check">✓</span>
+        </div>
+        <div class="feat-copy">
+          <strong>인증</strong>
+          <p>버튼 한 번으로 역할을 줍니다</p>
+        </div>
+      </article>
+
+      <article class="feat feat-welcome reveal" data-delay="140">
+        <div class="feat-visual">
+          <div class="mock-bubble">어서 오세요</div>
+          <div class="mock-bubble right">다음에 또 만나요</div>
+        </div>
+        <div class="feat-copy">
+          <strong>환영</strong>
+          <p>들어오고 나갈 때 인사를 보냅니다</p>
+        </div>
+      </article>
+
+      <article class="feat feat-roles reveal" data-delay="80">
+        <div class="feat-visual chips">
+          <span>공지</span><span>게임</span><span>음악</span>
+        </div>
+        <div class="feat-copy">
+          <strong>자동 역할</strong>
+          <p>직접 고르는 역할을 만듭니다</p>
+        </div>
+      </article>
+
+      <article class="feat feat-mod reveal" data-delay="140">
+        <div class="feat-visual bars">
+          <i></i><i></i><i></i>
+        </div>
+        <div class="feat-copy">
+          <strong>제재</strong>
+          <p>경고, 채팅 금지, 내보내기, 차단</p>
+        </div>
+      </article>
+
+      <article class="feat feat-logs reveal" data-delay="200">
+        <div class="feat-visual timeline">
+          <p>메시지 삭제</p>
+          <p>멤버 입장</p>
+          <p>역할 변경</p>
+        </div>
+        <div class="feat-copy">
+          <strong>기록</strong>
+          <p>메시지와 멤버 변화를 남깁니다</p>
+        </div>
+      </article>
+
+      <article class="feat feat-suggest reveal" data-delay="260">
+        <div class="feat-visual suggest">
+          <div class="mock-input">의견 남기기</div>
+          <span>추천 24</span>
+        </div>
+        <div class="feat-copy">
+          <strong>건의</strong>
+          <p>의견함을 채널에 둡니다</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="land-section" id="live">
+    <p class="eyebrow reveal">지금</p>
+    <h2 class="reveal">켜져 있는 곳</h2>
+    <p class="lead reveal">지금 이 순간 몇 곳의 서버에서 쓰고 있는지 보여 드려요.</p>
+    <div class="live-board reveal">
+      <article class="live-hero">
+        <span class="live-dot {{ 'on' if checks.bot else 'off' }}"></span>
+        <strong>{{ '봇 켜짐' if checks.bot else '봇 대기' }}</strong>
+        <p>{{ checks.bot_tag or 'Modu' }}</p>
+      </article>
+      <article>
+        <p class="kicker">이용 중</p>
+        <p class="num" data-count="{{ checks.guilds }}">0</p>
+        <p class="muted">서버</p>
+      </article>
+      <article>
+        <p class="kicker">함께하는 사람</p>
+        <p class="num" data-count="{{ checks.members }}">0</p>
+        <p class="muted">멤버 합계</p>
+      </article>
+      <article>
+        <p class="kicker">비용</p>
+        <p class="num">0원</p>
+        <p class="muted">끝까지 무료</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="land-section" id="how">
+    <p class="eyebrow reveal">쓰는 방법</p>
+    <h2 class="reveal">네 번이면 준비됩니다</h2>
+    <div class="land-steps">
+      <article class="reveal" data-delay="0"><span>1</span><strong>초대</strong><p>moduly.dev/bot 으로 서버에 넣습니다</p></article>
+      <article class="reveal" data-delay="80"><span>2</span><strong>켜기</strong><p>내 서버에서 쓸 기능만 켭니다</p></article>
+      <article class="reveal" data-delay="160"><span>3</span><strong>올리기</strong><p>내 서버에서 안내를 바로 올립니다</p></article>
+      <article class="reveal" data-delay="240"><span>4</span><strong>끝</strong><p>계속 무료입니다</p></article>
+    </div>
+  </section>
+
+  <section class="land-section" id="commands">
+    <p class="eyebrow reveal">채팅에서</p>
+    <h2 class="reveal">자주 쓰는 명령</h2>
+    <div class="land-cmds">
+      {% for cmd in public_commands %}
+        <article class="reveal" data-delay="{{ loop.index0 * 40 }}">
+          <code>{{ cmd.name }}</code>
+          <span>{{ cmd.summary }}</span>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="land-cta reveal">
+    <p class="eyebrow">바로 시작</p>
+    <h2>지금 서버에 초대하세요</h2>
+    <p class="lead">주소는 항상 같습니다. 서버 관리자만 초대할 수 있어요.</p>
+    <div class="actions land-actions">
+      <a class="btn primary" href="{{ bot_invite_url }}">서버에 초대</a>
+      <button class="btn ghost" type="button" data-copy="https://moduly.dev/bot">주소 복사</button>
+      <a class="btn ghost" href="{{ site_urls.dash }}">내 서버 보기</a>
+      <a class="btn ghost" href="{{ site_urls.home }}/features/request">기능 요청하기</a>
+    </div>
+    <p class="foot-note">빠진 기능이 있으면 <a href="{{ site_urls.home }}/features/request">여기서 요청</a>해 주세요.</p>
+  </section>
+</div>
 {% endblock %}

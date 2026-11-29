@@ -1,26 +1,206 @@
 {% extends 'base.html' %}
-{% block title %}사용 설명서 · Modu Bot{% endblock %}
+{% block title %}사용 안내 · Modu{% endblock %}
+{% block body_class %}is-docs{% endblock %}
+{% block workspace_class %}workspace-docs{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='landing.js') }}?v=21"></script>
+{% endblock %}
 {% block content %}
-<section class="page docs">
-  <h1>사용 설명서</h1>
-  <p class="muted">봇을 초대한 뒤 대시보드에서 모듈만 켜면 됩니다. 모든 기능은 무료입니다.</p>
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="land-progress" data-progress></div>
+<div class="api-shell">
+  <aside class="docs-side">
+    <p class="side-label">시작</p>
+    <a href="#overview">한눈에</a>
+    <a href="#start">네 단계</a>
+    <a href="#invite">초대</a>
+    <p class="side-label">기능</p>
+    <a href="#features">목록</a>
+    <a href="#tickets">티켓</a>
+    <a href="#verify">인증</a>
+    <a href="#welcome">환영</a>
+    <a href="#roles">역할</a>
+    <a href="#logs">기록</a>
+    <a href="#mod">제재</a>
+    <a href="#suggest">건의</a>
+    <p class="side-label">채팅</p>
+    <a href="#commands">명령어</a>
+    <p class="side-label">기타</p>
+    <a href="{{ site_urls.home }}/features/request">기능 요청</a>
+    <a href="{{ site_urls.docs }}/api">API 문서</a>
+    <a href="{{ site_urls.home }}/terms">이용 약관</a>
+    <a href="{{ site_urls.home }}/privacy">개인정보</a>
+  </aside>
 
-  <h2>1. 봇 초대</h2>
-  <p>홈의 봇 초대 버튼으로 서버에 추가합니다. 관리자 권한이 필요합니다.</p>
+  <article class="docs-body api-body">
+    <header class="api-hero" id="overview">
+      <p class="eyebrow">사용 안내</p>
+      <h1>쓰는 방법</h1>
+      <p class="lead">초대하고, 문구를 고치고, 채널에 올리면 끝입니다. 서버마다 설정이 나뉘고 끝까지 무료입니다.</p>
+      <div class="base-bar">
+        <span class="kicker">초대</span>
+        <code>moduly.dev/bot</code>
+        <a class="btn primary" href="{{ bot_invite_url }}">서버에 초대</a>
+        <button class="btn ghost" type="button" data-copy="https://moduly.dev/bot">복사</button>
+      </div>
+    </header>
 
-  <h2>2. 모듈 켜기</h2>
-  <p>대시보드 또는 슬래시 명령 <code>/모듈</code> 로 기능을 서버마다 따로 켭니다.</p>
-  <ul>
-    <li>티켓 · 인증 · 환영 · 자동역할 · 제재 · 로그 · 건의</li>
-  </ul>
+    <section class="api-card" id="start">
+      <h2>네 단계</h2>
+      <p>웹에서 바로 올리고, 채팅 명령은 필요할 때만 쓰면 됩니다.</p>
+      <ol class="guide-steps">
+        <li>
+          <span>1</span>
+          <div>
+            <strong>초대</strong>
+            <p><a href="{{ bot_invite_url }}">moduly.dev/bot</a> 으로 봇을 넣습니다. 서버 관리자만 할 수 있어요.</p>
+          </div>
+        </li>
+        <li>
+          <span>2</span>
+          <div>
+            <strong>들어가기</strong>
+            <p><a href="{{ site_urls.dash }}">내 서버</a>에서 Discord로 들어가면, 관리 중인 서버가 보입니다.</p>
+          </div>
+        </li>
+        <li>
+          <span>3</span>
+          <div>
+            <strong>고치기</strong>
+            <p>쓸 기능만 켜고, 안내 문구와 역할·채널을 고릅니다.</p>
+          </div>
+        </li>
+        <li>
+          <span>4</span>
+          <div>
+            <strong>올리기</strong>
+            <p><strong>지금 올리기</strong>로 채널을 고르면 안내가 바로 올라갑니다.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
 
-  <h2>3. 패널 게시</h2>
-  <p><code>/설정패널</code> 로 티켓, 인증, 역할선택, 건의 패널을 현재 채널에 올립니다. UI는 Discord Components V2입니다.</p>
+    <section class="api-card" id="invite">
+      <h2>초대</h2>
+      <p>주소는 항상 같습니다. 한 번 넣어 두면 그 서버에서만 설정이 저장됩니다.</p>
+      <div class="base-bar">
+        <span class="kicker">주소</span>
+        <code>https://moduly.dev/bot</code>
+        <button class="btn ghost" type="button" data-copy="https://moduly.dev/bot">복사</button>
+      </div>
+    </section>
 
-  <h2>4. 티켓</h2>
-  <p><code>/티켓카테고리</code> 로 분류를 만든 뒤 패널에서 티켓을 엽니다. 담당, 닫기, 재오픈, 삭제가 버튼으로 동작합니다.</p>
+    <section class="api-card" id="features">
+      <h2>기능</h2>
+      <p>내 서버에서 켜고 끕니다. 채팅에 <code>/모듈</code> 을 쳐도 됩니다. 한 서버의 설정은 다른 서버로 섞이지 않습니다.</p>
+      <div class="guide-feats">
+        <a href="#tickets"><strong>티켓</strong><span>문의 방을 열고 닫습니다</span></a>
+        <a href="#verify"><strong>인증</strong><span>버튼 한 번으로 역할을 줍니다</span></a>
+        <a href="#welcome"><strong>환영</strong><span>들어오고 나갈 때 인사를 보냅니다</span></a>
+        <a href="#roles"><strong>자동 역할</strong><span>직접 고르는 역할을 만듭니다</span></a>
+        <a href="#logs"><strong>기록</strong><span>메시지와 멤버 변화를 남깁니다</span></a>
+        <a href="#mod"><strong>제재</strong><span>경고, 채팅 금지, 내보내기, 차단</span></a>
+        <a href="#suggest"><strong>건의</strong><span>의견함을 채널에 둡니다</span></a>
+      </div>
+    </section>
 
-  <h2>5. 제재</h2>
-  <p><code>/경고</code> <code>/타임아웃</code> <code>/킥</code> <code>/밴</code> <code>/언밴</code> <code>/청소</code> — 서버 관리자/모드만 사용 가능합니다.</p>
-</section>
+    <section class="api-card" id="tickets">
+      <h2>티켓</h2>
+      <p>문의·신고처럼 종류를 나눠 방을 엽니다. 연 사람은 담당, 닫기, 다시 열기, 삭제를 버튼으로 합니다.</p>
+      <ol class="guide-mini">
+        <li>내 서버 → 티켓에서 종류와 이모지를 고칩니다. 기본으로 일반·구매·충전·버그가 들어 있습니다.</li>
+        <li>안내 문구와 배너 URL(선택)을 저장합니다. 배너를 비우면 서버 배너 또는 기본 이미지를 씁니다.</li>
+        <li>디스코드에서 <strong>/티켓</strong> 또는 대시보드 <strong>지금 올리기</strong>로 채널에 올립니다.</li>
+      </ol>
+    </section>
+
+    <section class="api-card" id="verify">
+      <h2>인증</h2>
+      <p>버튼을 누르면 정해 둔 역할이 붙습니다.</p>
+      <ol class="guide-mini">
+        <li>내 서버 → 인증에서 줄 역할을 고릅니다.</li>
+        <li>제목과 버튼 문구를 저장합니다.</li>
+        <li><strong>지금 올리기</strong>로 인증 채널에 올립니다.</li>
+      </ol>
+    </section>
+
+    <section class="api-card" id="welcome">
+      <h2>환영</h2>
+      <p>멤버가 들어오거나 나갈 때, 고른 채널로 인사가 갑니다. 안내를 올릴 필요는 없어요. 저장만 하면 됩니다.</p>
+      <ol class="guide-mini">
+        <li>내 서버 → 환영에서 채널을 고릅니다.</li>
+        <li>인사 문구를 저장합니다.</li>
+      </ol>
+      <p class="kicker">이름 넣기</p>
+      <div class="token-row">
+        <span><code>{user}</code>멘션</span>
+        <span><code>{username}</code>이름</span>
+        <span><code>{server}</code>서버</span>
+        <span><code>{memberCount}</code>인원</span>
+      </div>
+    </section>
+
+    <section class="api-card" id="roles">
+      <h2>자동 역할</h2>
+      <p>채널에서 역할을 직접 고르거나, 들어올 때 바로 붙게 할 수 있습니다.</p>
+      <ol class="guide-mini">
+        <li>내 서버 → 역할에서 고를 수 있는 역할을 고릅니다.</li>
+        <li>필요하면 들어올 때 줄 역할도 넣습니다.</li>
+        <li><strong>지금 올리기</strong>로 역할 안내를 올립니다.</li>
+      </ol>
+    </section>
+
+    <section class="api-card" id="logs">
+      <h2>기록</h2>
+      <p>메시지 삭제, 입장, 역할 변경 같은 변화를 한 채널에 남깁니다.</p>
+      <ol class="guide-mini">
+        <li>내 서버 → 기록에서 남길 채널을 고릅니다.</li>
+        <li>남기고 싶은 항목만 켭니다.</li>
+        <li>저장하면 바로 기록이 쌓입니다.</li>
+      </ol>
+    </section>
+
+    <section class="api-card" id="mod">
+      <h2>제재</h2>
+      <p>서버 관리자만 쓸 수 있습니다. 경고가 한도에 닿으면, 고른 동작이 실행됩니다.</p>
+      <div class="guide-feats tight">
+        <div><strong>잠시 채팅 금지</strong><span>일정 시간 말을 막습니다</span></div>
+        <div><strong>내보내기</strong><span>서버에서 내보냅니다</span></div>
+        <div><strong>차단</strong><span>다시 들어오지 못하게 합니다</span></div>
+      </div>
+      <p class="hint">한도와 동작은 내 서버 → 제재에서 바꿉니다. 채팅에서는 <code>/경고</code> <code>/타임아웃</code> <code>/킥</code> <code>/밴</code> 을 씁니다.</p>
+    </section>
+
+    <section class="api-card" id="suggest">
+      <h2>건의</h2>
+      <p>의견 버튼을 채널에 두면, 멤버가 바로 남길 수 있습니다.</p>
+      <ol class="guide-mini">
+        <li>내 서버 → 건의에서 문구와 검토 채널을 저장합니다.</li>
+        <li><strong>지금 올리기</strong>로 건의 버튼을 올립니다.</li>
+      </ol>
+    </section>
+
+    <section class="api-card" id="feature-request">
+      <h2>Modu에 넣고 싶은 기능</h2>
+      <p>서버 건의함은 멤버 의견용입니다. 봇·대시보드 자체에 추가했으면 하는 기능은 <a href="{{ site_urls.home }}/features/request">기능 요청 페이지</a>로 보내 주세요.</p>
+    </section>
+
+    <section class="api-card" id="commands">
+      <h2>명령어</h2>
+      <p>웹에서 대부분 됩니다. 채팅 명령은 관리자가 바로 쓸 때 편리합니다.</p>
+      {% set groups = ['설정', '제재'] %}
+      {% for group in groups %}
+        <p class="kicker">{{ group }}</p>
+        <div class="cmd-list">
+          {% for cmd in public_commands if cmd.group == group %}
+            <article>
+              <code>{{ cmd.name }}</code>
+              <span>{{ cmd.summary }}</span>
+            </article>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </section>
+  </article>
+</div>
 {% endblock %}

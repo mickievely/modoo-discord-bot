@@ -1,99 +1,292 @@
 {% extends 'base.html' %}
-{% block title %}{{ guild.name }} · 모두의 봇{% endblock %}
+{% from '_fields.html' import channel_field, role_field, role_multi, publish_form %}
+{% block title %}{{ guild.name }} · Modu{% endblock %}
+{% block body_class %}is-space{% endblock %}
+{% block workspace_class %}workspace-space{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='landing.js') }}?v=21"></script>
+{% endblock %}
 {% block content %}
-<section class="page">
-  <div class="page-head">
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="dash-screen">
+  <section class="page-head">
     <div>
+      <a class="muted" href="{{ url_for('servers') }}">← 내 서버</a>
       <h1>{{ guild.name }}</h1>
-      <p class="muted">Guild ID: {{ guild.id }}</p>
+      <p class="muted">{{ '봇이 이 서버에 연결되어 있어요.' if bot_joined else '아직 이 서버에는 봇이 없어요.' }}</p>
     </div>
     {% if not bot_joined %}
-      <a class="btn primary" href="{{ bot_invite_url }}&guild_id={{ guild.id }}" target="_blank" rel="noopener">이 서버에 봇 초대</a>
+      <a class="btn primary" href="{{ bot_invite_url }}?guild={{ guild.id }}">이 서버에 초대</a>
     {% endif %}
-  </div>
+  </section>
 
-  <div class="stats">
-    <div><span>{{ stats.tickets }}</span>티켓</div>
-    <div><span>{{ stats.warnings }}</span>경고</div>
-    <div><span>{{ stats.suggestions }}</span>건의</div>
-  </div>
+  <section class="stat-row">
+    <article class="card stat-card">
+      <p class="kicker">열린 티켓</p>
+      <p class="num" data-count="{{ stats.tickets or 0 }}">0</p>
+    </article>
+    <article class="card stat-card">
+      <p class="kicker">경고</p>
+      <p class="num" data-count="{{ stats.warnings or 0 }}">0</p>
+    </article>
+    <article class="card stat-card">
+      <p class="kicker">켜 둔 기능</p>
+      <p class="num">{{ module_on }}/{{ module_total }}</p>
+    </article>
+    <article class="card stat-card">
+      <p class="kicker">건의</p>
+      <p class="num" data-count="{{ stats.suggestions or 0 }}">0</p>
+    </article>
+  </section>
 
-  <form class="card-form" method="post" action="{{ url_for('update_modules', guild_id=guild.id) }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <h2>기능 모듈</h2>
-    <div class="checks">
-      {% for key, label in modules_meta %}
-        <label>
-          <input type="checkbox" name="module_{{ key }}" {% if modules.get(key) %}checked{% endif %}>
-          {{ label }}
-        </label>
-      {% endfor %}
+  <section class="dash-body">
+    <section class="dash-panel">
+      <div class="panel-head">
+        <div>
+          <h2>설정</h2>
+          <p class="muted">문구를 바꾼 뒤 바로 채널에 올릴 수 있어요</p>
+        </div>
+        <span class="panel-tag">{{ '연결됨' if bot_joined else '초대 필요' }}</span>
+      </div>
+
+    <div class="tabs" data-tabs>
+      <button type="button" data-tab="pane-features">기능</button>
+      <button type="button" data-tab="pane-tickets">티켓</button>
+      <button type="button" data-tab="pane-verify">인증</button>
+      <button type="button" data-tab="pane-welcome">환영</button>
+      <button type="button" data-tab="pane-roles">역할</button>
+      <button type="button" data-tab="pane-logs">기록</button>
+      <button type="button" data-tab="pane-mod">제재</button>
+      <button type="button" data-tab="pane-suggest">건의</button>
     </div>
-    <button class="btn primary" type="submit">모듈 저장</button>
-  </form>
 
-  <form class="card-form" method="post" action="{{ url_for('update_verification', guild_id=guild.id) }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <h2>인증 설정</h2>
-    <label>제목<input name="title" value="{{ verify.title if verify else '서버 인증' }}"></label>
-    <label>설명<textarea name="description" rows="3">{{ verify.description if verify else '' }}</textarea></label>
-    <label>버튼 문구<input name="button_label" value="{{ verify.button_label if verify else '인증하기' }}"></label>
-    <label>인증 역할 ID<input name="role_id" value="{{ verify.role_id or '' }}"></label>
-    <label>실패 한도<input type="number" name="fail_limit" min="1" max="20" value="{{ verify.fail_limit if verify else 5 }}"></label>
-    <button class="btn primary" type="submit">인증 저장</button>
-  </form>
-
-  <form class="card-form" method="post" action="{{ url_for('update_welcome', guild_id=guild.id) }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <h2>환영 / 퇴장</h2>
-    <label class="inline-check"><input type="checkbox" name="welcome_enabled" {% if welcome and welcome.welcome_enabled %}checked{% endif %}> 환영 메시지</label>
-    <label class="inline-check"><input type="checkbox" name="leave_enabled" {% if welcome and welcome.leave_enabled %}checked{% endif %}> 퇴장 메시지</label>
-    <label>환영 채널 ID<input name="welcome_channel_id" value="{{ welcome.welcome_channel_id or '' }}"></label>
-    <label>퇴장 채널 ID<input name="leave_channel_id" value="{{ welcome.leave_channel_id or '' }}"></label>
-    <label>환영 제목<input name="welcome_title" value="{{ welcome.welcome_title if welcome else '환영합니다' }}"></label>
-    <label>환영 메시지<textarea name="welcome_message" rows="3">{{ welcome.welcome_message if welcome else '' }}</textarea></label>
-    <label>퇴장 제목<input name="leave_title" value="{{ welcome.leave_title if welcome else '안녕히 가세요' }}"></label>
-    <label>퇴장 메시지<textarea name="leave_message" rows="3">{{ welcome.leave_message if welcome else '' }}</textarea></label>
-    <p class="hint">변수: {user} {username} {server} {memberCount}</p>
-    <button class="btn primary" type="submit">환영 저장</button>
-  </form>
-
-  <form class="card-form" method="post" action="{{ url_for('update_logs', guild_id=guild.id) }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <h2>로그 설정</h2>
-    <label>로그 채널 ID<input name="channel_id" value="{{ logs.channel_id or '' }}"></label>
-    <div class="checks">
-      {% set flags = [
-        ('message_delete','메시지 삭제'),('message_edit','메시지 수정'),('member_join','입장'),
-        ('member_leave','퇴장'),('role_change','역할 변경'),('channel_create','채널 생성'),
-        ('channel_delete','채널 삭제'),('member_moderation','제재'),('voice_join_leave','음성'),
-        ('ticket_events','티켓'),('verification_events','인증')
-      ] %}
-      {% for key, label in flags %}
-        <label>
-          <input type="checkbox" name="{{ key }}" {% if logs and logs[key] %}checked{% endif %}>
-          {{ label }}
-        </label>
-      {% endfor %}
+    <div class="pane" id="pane-features">
+      <form class="card card-form" method="post" action="{{ url_for('update_modules', guild_id=guild.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <h2>쓸 기능 고르기</h2>
+        <p class="muted">필요한 것만 켜 두면 됩니다. 안내를 올리면 그 기능은 자동으로 켜져요.</p>
+        <div class="switch-grid">
+          {% for key, label in modules_meta %}
+            <label class="switch">
+              {{ label }}
+              <input type="checkbox" name="module_{{ key }}" {% if modules.get(key) %}checked{% endif %}>
+              <span class="knob"></span>
+            </label>
+          {% endfor %}
+        </div>
+        <button class="btn primary" type="submit">저장</button>
+      </form>
     </div>
-    <button class="btn primary" type="submit">로그 저장</button>
-  </form>
 
-  <form class="card-form" method="post" action="{{ url_for('update_moderation', guild_id=guild.id) }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-    <h2>제재 설정</h2>
-    <label>경고 한도<input type="number" name="warn_limit" min="1" max="20" value="{{ moderation.warn_limit if moderation else 3 }}"></label>
-    <label>한도 초과 조치
-      <select name="warn_action">
-        {% set action = moderation.warn_action if moderation else 'timeout' %}
-        <option value="timeout" {% if action == 'timeout' %}selected{% endif %}>타임아웃</option>
-        <option value="kick" {% if action == 'kick' %}selected{% endif %}>킥</option>
-        <option value="ban" {% if action == 'ban' %}selected{% endif %}>밴</option>
-      </select>
-    </label>
-    <label>타임아웃(분)<input type="number" name="timeout_minutes" min="1" value="{{ moderation.timeout_minutes if moderation else 60 }}"></label>
-    <label>제재 로그 채널 ID<input name="log_channel_id" value="{{ moderation.log_channel_id or '' }}"></label>
-    <button class="btn primary" type="submit">제재 저장</button>
-  </form>
-</section>
+    <div class="pane" id="pane-tickets">
+      {{ publish_form(guild.id, 'tickets', channels, ticket_panel.channel_id if ticket_panel else '', '저장한 티켓 안내를 선택한 채널에 바로 올립니다.', bot_joined) }}
+      <form class="card card-form" method="post" action="{{ url_for('update_tickets', guild_id=guild.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <h2>티켓 안내</h2>
+        <label>제목<input name="title" value="{{ ticket_panel.title if ticket_panel else '문의하기' }}"></label>
+        <label>안내 문구<textarea name="description" rows="3">{{ ticket_panel.description if ticket_panel else '아래에서 종류를 고르면 문의 방이 열립니다.' }}</textarea></label>
+        <label>버튼 문구<input name="button_label" value="{{ ticket_panel.button_label if ticket_panel else '티켓 열기' }}"></label>
+        <label>배너 이미지 URL (비우면 서버 배너 또는 기본 이미지)<input name="banner_image_url" value="{{ ticket_panel.banner_image_url if ticket_panel else '' }}" placeholder="https://..."></label>
+        <button class="btn primary" type="submit">저장</button>
+      </form>
+      <div class="server-grid">
+        {% for cat in ticket_cats %}
+          <article class="card card-form">
+            <form class="card-form" method="post" action="{{ url_for('update_ticket_category', guild_id=guild.id, cat_id=cat.id) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+              <h3>{{ cat.emoji or '' }} {{ cat.name }}</h3>
+              <label>이모지<input name="emoji" value="{{ cat.emoji or '' }}" placeholder="🛒" maxlength="32"></label>
+              <label>이름<input name="name" value="{{ cat.name }}"></label>
+              <label>설명<input name="description" value="{{ cat.description or '' }}"></label>
+              <label>한 사람당 최대<input type="number" name="max_per_user" min="1" max="10" value="{{ cat.max_per_user or 1 }}"></label>
+              <button class="btn primary" type="submit">저장</button>
+            </form>
+            <form method="post" action="{{ url_for('delete_ticket_category', guild_id=guild.id, cat_id=cat.id) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+              <button class="btn ghost" type="submit">지우기</button>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+      <form class="card card-form" method="post" action="{{ url_for('add_ticket_category', guild_id=guild.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <h2>종류 추가</h2>
+        <label>이모지<input name="emoji" placeholder="🛒" maxlength="32"></label>
+        <label>이름<input name="name" placeholder="구매문의"></label>
+        <label>설명<input name="description" placeholder="이 종류를 고르면 어떤 방이 열리는지"></label>
+        <label>한 사람당 최대<input type="number" name="max_per_user" min="1" max="10" value="1"></label>
+        <button class="btn primary" type="submit">추가</button>
+      </form>
+    </div>
+
+    <div class="pane" id="pane-verify">
+      {{ publish_form(guild.id, 'verification', channels, verify.channel_id if verify else '', '인증 버튼을 고른 채널에 올립니다. 누르면 역할이 붙어요.', bot_joined) }}
+      <form class="card card-form" method="post" action="{{ url_for('update_verification', guild_id=guild.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <h2>인증</h2>
+        <label>제목<input name="title" value="{{ verify.title if verify else '서버 인증' }}"></label>
+        <label>안내 문구<textarea name="description" rows="3">{{ verify.description if verify else '' }}</textarea></label>
+        <label>버튼 문구<input name="button_label" value="{{ verify.button_label if verify else '인증하기' }}"></label>
+        <label>줄 역할
+          {{ role_field('role_id', roles, verify.role_id if verify else '', '인증하면 줄 역할') }}
+        </label>
+        <label>실패 허용 횟수<input type="number" name="fail_limit" min="1" max="20" value="{{ verify.fail_limit if verify else 5 }}"></label>
+        <button class="btn primary" type="submit">저장</button>
+      </form>
+    </div>
+
+    <div class="pane" id="pane-welcome">
+      <form class="card card-form" method="post" action="{{ url_for('update_welcome', guild_id=guild.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <h2>환영 / 작별</h2>
+        <label class="switch">환영 인사
+          <input type="checkbox" name="welcome_enabled" {% if welcome and welcome.welcome_enabled %}checked{% endif %}>
+          <span class="knob"></span>
+        </label>
+        <label class="switch">작별 인사
+          <input type="checkbox" name="leave_enabled" {% if welcome and welcome.leave_enabled %}checked{% endif %}>
+          <span class="knob"></span>
+        </label>
+        <label>환영 채널
+          {{ channel_field('welcome_channel_id', channels, welcome.welcome_channel_id if welcome else '', '환영 메시지를 보낼 채널') }}
+        </label>
+        <label>작별 채널
+          {{ channel_field('leave_channel_id', channels, welcome.leave_channel_id if welcome else '', '작별 메시지를 보낼 채널') }}
+        </label>
+        <label>환영 제목<input name="welcome_title" value="{{ welcome.welcome_title if welcome else '환영합니다' }}"></label>
+        <label>환영 메시지<textarea name="welcome_message" rows="3">{{ welcome.welcome_message if welcome else '' }}</textarea></label>
+        <label>작별 제목<input name="leave_title" value="{{ welcome.leave_title if welcome else '안녕히 가세요' }}"></label>
+        <label>작별 메시지<textarea name="leave_message" rows="3">{{ welcome.leave_message if welcome else '' }}</textarea></label>
+        <p class="hint">이름 넣기: {user} {username} {server} {memberCount}</p>
+        <button class="btn primary" type="submit">저장</button>
+      </form>
+    </div>
+
+    <div class="pane" id="pane-logs">
+      <form class="card card-form" method="post" action="{{ url_for('update_logs', guild_id=guild.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <h2>기록</h2>
+        <label>기록 채널
+          {{ channel_field('channel_id', channels, logs.channel_id if logs else '', '기록을 남길 채널') }}
+        </label>
+        <div class="switch-grid">
+          {% set flags = [
+            ('message_delete','메시지 삭제'),('message_edit','메시지 수정'),('member_join','입장'),
+            ('member_leave','퇴장'),('role_change','역할 변경'),('channel_create','채널 생성'),
+            ('channel_delete','채널 삭제'),('member_moderation','제재'),('voice_join_leave','음성'),
+            ('ticket_events','티켓'),('verification_events','인증')
+          ] %}
+          {% for key, label in flags %}
+            <label class="switch">
+              {{ label }}
+              <input type="checkbox" name="{{ key }}" {% if logs and logs[key] %}checked{% endif %}>
+              <span class="knob"></span>
+            </label>
+          {% endfor %}
+        </div>
+        <button class="btn primary" type="submit">저장</button>
+      </form>
+    </div>
+
+    <div class="pane" id="pane-mod">
+      <form class="card card-form" method="post" action="{{ url_for('update_moderation', guild_id=guild.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <h2>제재</h2>
+        <label>경고 한도<input type="number" name="warn_limit" min="1" max="20" value="{{ moderation.warn_limit if moderation else 3 }}"></label>
+        <label>한도를 넘으면
+          <select name="warn_action">
+            {% set action = moderation.warn_action if moderation else 'timeout' %}
+            <option value="timeout" {% if action == 'timeout' %}selected{% endif %}>잠시 채팅 금지</option>
+            <option value="kick" {% if action == 'kick' %}selected{% endif %}>내보내기</option>
+            <option value="ban" {% if action == 'ban' %}selected{% endif %}>차단</option>
+          </select>
+        </label>
+        <label>채팅 금지 시간(분)<input type="number" name="timeout_minutes" min="1" value="{{ moderation.timeout_minutes if moderation else 60 }}"></label>
+        <label>제재 기록 채널
+          {{ channel_field('log_channel_id', channels, moderation.log_channel_id if moderation else '', '제재 기록을 남길 채널') }}
+        </label>
+        <button class="btn primary" type="submit">저장</button>
+      </form>
+    </div>
+
+    <div class="pane" id="pane-roles">
+      {{ publish_form(guild.id, 'autoroles', channels, role_panel.channel_id if role_panel else '', '역할 고르기 안내를 채널에 올립니다. 바로 고를 수 있어요.', bot_joined) }}
+      <form class="card card-form" method="post" action="{{ url_for('update_roles', guild_id=guild.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <h2>직접 고르는 역할</h2>
+        <label>제목<input name="title" value="{{ role_panel.title if role_panel else '역할 선택' }}"></label>
+        <label>안내 문구<textarea name="description" rows="3">{{ role_panel.description if role_panel else '' }}</textarea></label>
+        <label>고를 수 있는 역할
+          {{ role_multi('role_ids', roles, role_panel.role_ids if role_panel else []) }}
+        </label>
+        <label class="switch">여러 개 동시에 받기
+          <input type="checkbox" name="multi_select" {% if not role_panel or role_panel.multi_select %}checked{% endif %}>
+          <span class="knob"></span>
+        </label>
+        <h2>들어올 때 자동으로 줄 역할</h2>
+        <label>역할
+          {{ role_multi('join_role_ids', roles, auto_roles|map(attribute='role_id')|list) }}
+        </label>
+        <button class="btn primary" type="submit">저장</button>
+      </form>
+    </div>
+
+    <div class="pane" id="pane-suggest">
+      {{ publish_form(guild.id, 'suggestions', channels, suggestion.channel_id if suggestion else '', '건의 버튼을 고른 채널에 올립니다.', bot_joined) }}
+      <form class="card card-form" method="post" action="{{ url_for('update_suggestions', guild_id=guild.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <h2>건의함</h2>
+        <label>제목<input name="title" value="{{ suggestion.title if suggestion else '건의하기' }}"></label>
+        <label>안내 문구<textarea name="description" rows="3">{{ suggestion.description if suggestion else '' }}</textarea></label>
+        <label>검토 채널
+          {{ channel_field('review_channel_id', channels, suggestion.review_channel_id if suggestion else '', '의견이 올라갈 채널') }}
+        </label>
+        <button class="btn primary" type="submit">저장</button>
+      </form>
+    </div>
+    </section>
+
+    <aside class="dash-rail">
+      <section class="dash-panel accent-panel">
+        <div class="panel-head">
+          <div>
+            <h2>바로 초대</h2>
+            <p class="muted">이 서버에 봇을 넣어요</p>
+          </div>
+        </div>
+        <p class="invite-url">moduly.dev/bot</p>
+        <div class="actions" style="margin-top:12px">
+          <a class="btn primary" href="{{ bot_invite_url }}?guild={{ guild.id }}">이 서버에 초대</a>
+          <button class="btn ghost" type="button" data-copy="https://moduly.dev/bot">복사</button>
+        </div>
+      </section>
+      <section class="dash-panel">
+        <div class="panel-head">
+          <div>
+            <h2>지금</h2>
+            <p class="muted">{{ checks.guilds }}곳 서버에서 이용 중</p>
+          </div>
+        </div>
+        <p class="live-line">
+          <span class="live-dot {{ 'on' if checks.bot else 'off' }}"></span>
+          {{ '봇 켜짐' if checks.bot else '봇 대기' }}
+        </p>
+        <p class="muted">함께하는 사람 {{ checks.members }}명</p>
+      </section>
+      <section class="dash-panel">
+        <div class="panel-head">
+          <div>
+            <h2>기능 비율</h2>
+            <p class="muted">켜짐 {{ module_on }} · 꺼짐 {{ module_total - module_on }}</p>
+          </div>
+        </div>
+        <canvas data-chart="donut" data-parts="{{ module_on or 0 }},{{ (module_total - module_on) if module_total else 1 }}" class="donut"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#9d8cff"></i>켜짐</span>
+          <span><i class="dot" style="background:#7dd3fc"></i>꺼짐</span>
+        </div>
+      </section>
+    </aside>
+  </section>
+</div>
 {% endblock %}

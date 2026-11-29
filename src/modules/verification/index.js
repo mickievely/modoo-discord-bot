@@ -1,11 +1,10 @@
-import { ButtonStyle, SeparatorSpacingSize } from 'discord.js';
+import { ButtonStyle } from 'discord.js';
 import { prisma } from '../../database/client.js';
 import { getGuildBundle, isModuleEnabled } from '../../services/guild-cache.js';
 import {
-  actionRow,
   button,
   container,
-  separator,
+  sectionWithButton,
   text,
   v2Payload,
 } from '../../bot/components/v2.js';
@@ -14,21 +13,19 @@ export const moduleKey = 'verification';
 
 export async function buildVerificationPanel(guildId) {
   const panel = await prisma.verificationPanel.findUnique({ where: { guildId } });
-  const box = container(0x57f287)
-    .addTextDisplayComponents(
-      text(`## ${panel?.title ?? '서버 인증'}`),
-      text(panel?.description ?? '아래 버튼을 눌러 인증을 완료하세요.'),
-    )
-    .addSeparatorComponents(separator(SeparatorSpacingSize.Small))
-    .addActionRowComponents(
-      actionRow(
-        button({
-          customId: `verify:pass:${guildId}`,
-          label: panel?.buttonLabel ?? '인증하기',
-          style: ButtonStyle.Success,
-        }),
-      ),
-    );
+  const box = container(0x57f287).addSectionComponents(
+    sectionWithButton(
+      [
+        text(`## ${panel?.title ?? '서버 인증'}`),
+        text(panel?.description ?? '버튼을 눌러 인증을 완료하세요.'),
+      ],
+      button({
+        customId: `verify:pass:${guildId}`,
+        label: panel?.buttonLabel ?? '인증하기',
+        style: ButtonStyle.Success,
+      }),
+    ),
+  );
 
   return v2Payload([box]);
 }

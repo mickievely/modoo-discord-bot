@@ -1,7 +1,7 @@
 import { REST, Routes } from 'discord.js';
 import dotenv from 'dotenv';
 import { commands as moderationCommands } from '../modules/moderation/index.js';
-import { moduleCommand, setupCommand, ticketCategoryCommand } from './commands/setup.js';
+import { moduleCommand, setupCommand, ticketCommand } from './commands/setup.js';
 
 dotenv.config();
 
@@ -13,7 +13,7 @@ if (!token || !clientId) {
   process.exit(1);
 }
 
-const body = [...moderationCommands, setupCommand, moduleCommand, ticketCategoryCommand];
+const body = [...moderationCommands, ticketCommand, setupCommand, moduleCommand];
 
 const rest = new REST({ version: '10' }).setToken(token);
 

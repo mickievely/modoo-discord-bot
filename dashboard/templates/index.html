@@ -1,12 +1,20 @@
 {% extends 'base.html' %}
+{% block title %}시작하기 · Modu{% endblock %}
 {% block content %}
-<section class="hero">
-  <p class="eyebrow">무료 · 멀티서버 · 통합 관리</p>
-  <h1>모두의 봇</h1>
-  <p class="lead">티켓, 인증, 환영, 자동역할, 제재, 로그, 건의를 한 봇에서. 서버별로 완전히 독립 설정됩니다.</p>
-  <div class="actions">
-    <a class="btn primary" href="{{ url_for('login') }}">Discord 로그인</a>
-    <a class="btn ghost" href="{{ bot_invite_url }}" target="_blank" rel="noopener">봇 초대</a>
+<section class="login-wrap">
+  <div class="login-visual">
+    <div class="mock">
+      <p class="kicker">한눈에</p>
+      <p class="num">내 서버</p>
+      <canvas data-chart="spark" data-values="2,3,4,6,5,8,9,11" class="chart"></canvas>
+    </div>
+  </div>
+  <div class="login-card">
+    <p class="eyebrow">무료로 시작</p>
+    <h1>다시 오신 걸<br>환영해요</h1>
+    <p class="lead">Discord 계정으로 들어오면 관리 중인 서버가 바로 보여요.</p>
+    <a class="btn primary full" href="{{ url_for('auth_discord') }}">Discord로 계속</a>
+    <a class="btn ghost full" href="{{ bot_invite_url }}">먼저 서버에 초대하기</a>
   </div>
 </section>
 {% endblock %}

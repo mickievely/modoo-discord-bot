@@ -17,6 +17,7 @@ DISCORD_REDIRECT_URI = os.getenv(
     'https://dash.moduly.dev/auth/callback',
 )
 DISCORD_BOT_INVITE_PERMISSIONS = os.getenv('DISCORD_BOT_INVITE_PERMISSIONS', '8')
+PUBLIC_INVITE_PATH = '/bot'
 FLASK_SECRET_KEY = os.getenv('FLASK_SECRET_KEY', 'change-me')
 WEB_HOST = os.getenv('WEB_HOST', '0.0.0.0')
 WEB_PORT = int(os.getenv('WEB_PORT', '8742'))
@@ -25,6 +26,7 @@ BOT_INTERNAL_TOKEN = os.getenv('BOT_INTERNAL_TOKEN', 'change-me-internal-token')
 SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'true').lower() == 'true'
 SESSION_COOKIE_DOMAIN = os.getenv('SESSION_COOKIE_DOMAIN', '.moduly.dev')
 OWNER_DISCORD_IDS = [x.strip() for x in os.getenv('OWNER_DISCORD_IDS', '').split(',') if x.strip()]
+FEATURE_REQUEST_WEBHOOK_URL = os.getenv('FEATURE_REQUEST_WEBHOOK_URL', '').strip()
 
 MODULES = [
     ('tickets', '티켓'),

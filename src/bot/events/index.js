@@ -9,10 +9,12 @@ import * as moderation from '../../modules/moderation/index.js';
 import * as logging from '../../modules/logging/index.js';
 import * as suggestions from '../../modules/suggestions/index.js';
 import { handleSetupCommands } from '../commands/setup.js';
+import { startPresence } from '../presence.js';
 
 export function registerEvents(client) {
   client.once(Events.ClientReady, () => {
     logger.info('봇 로그인 완료', { tag: client.user.tag, guilds: client.guilds.cache.size });
+    startPresence(client);
   });
 
   client.on('guildCreate', async (guild) => {

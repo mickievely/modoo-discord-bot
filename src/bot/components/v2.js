@@ -6,6 +6,7 @@ import {
   ContainerBuilder,
   MessageFlags,
   RoleSelectMenuBuilder,
+  SectionBuilder,
   SeparatorBuilder,
   SeparatorSpacingSize,
   StringSelectMenuBuilder,
@@ -78,4 +79,10 @@ export function v2Payload(components, extras = {}) {
     flags: V2_FLAGS,
     ...extras,
   };
+}
+
+export function sectionWithButton(textParts, btn) {
+  return new SectionBuilder()
+    .addTextDisplayComponents(...textParts)
+    .setButtonAccessory(btn);
 }

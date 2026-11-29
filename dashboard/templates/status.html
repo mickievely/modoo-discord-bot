@@ -1,25 +1,55 @@
 {% extends 'base.html' %}
-{% block title %}서비스 상태 · Modu Bot{% endblock %}
+{% block title %}서비스 상태 · Modu{% endblock %}
+{% block body_class %}is-space{% endblock %}
+{% block workspace_class %}workspace-space{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='landing.js') }}?v=21"></script>
+{% endblock %}
 {% block content %}
-<section class="page">
-  <h1>서비스 상태</h1>
-  <p class="muted">웹, 데이터베이스, 봇 프로세스만 표시합니다. 토큰은 노출되지 않습니다.</p>
-  <div class="stats">
-    <div>
-      <span class="{{ 'ok' if checks.web else 'off' }}">{{ '정상' if checks.web else '중단' }}</span>
-      웹
-    </div>
-    <div>
-      <span class="{{ 'ok' if checks.database else 'off' }}">{{ '정상' if checks.database else '중단' }}</span>
-      PostgreSQL
-    </div>
-    <div>
-      <span class="{{ 'ok' if checks.bot else 'off' }}">{{ '정상' if checks.bot else '대기' }}</span>
-      Discord 봇
-    </div>
+<canvas id="space" aria-hidden="true"></canvas>
+<section class="status-hero">
+  <div>
+    <p class="eyebrow">지금</p>
+    <h1>서비스 상태</h1>
+    <p class="lead">홈페이지, 저장소, 봇이 잘 돌아가는지만 보여 드려요.</p>
   </div>
-  {% if not checks.bot %}
-    <p class="hint">봇은 Discord 토큰을 서버 .env에 넣은 뒤 systemd 서비스 <code>modoo-bot</code> 을 켜면 정상으로 바뀝니다.</p>
-  {% endif %}
+  <article class="card hero-card">
+    <p class="kicker">전체</p>
+    <p class="big">{{ '정상' if checks.ok else '일부 중단' }}</p>
+    <p class="delta {{ 'up' if checks.ok else 'down' }}">{{ '모두 연결되어 있어요' if checks.ok else '잠시 확인이 필요해요' }}</p>
+  </article>
+</section>
+
+<section class="live-board">
+  <article class="live-hero">
+    <span class="live-dot {{ 'on' if checks.bot else 'off' }}"></span>
+    <strong>{{ '봇 켜짐' if checks.bot else '봇 대기' }}</strong>
+    <p>{{ checks.bot_tag or 'Modu' }}</p>
+  </article>
+  <article>
+    <p class="kicker">이용 중</p>
+    <p class="num" data-count="{{ checks.guilds }}">0</p>
+    <p class="muted">서버</p>
+  </article>
+  <article>
+    <p class="kicker">함께하는 사람</p>
+    <p class="num" data-count="{{ checks.members }}">0</p>
+    <p class="muted">멤버 합계</p>
+  </article>
+</section>
+
+<section class="server-grid status-grid">
+  <article class="card">
+    <p class="kicker"><span class="status-dot {{ 'ok' if checks.web else 'off' }}"></span>홈페이지</p>
+    <p class="num {{ 'ok' if checks.web else 'off' }}">{{ '정상' if checks.web else '중단' }}</p>
+  </article>
+  <article class="card">
+    <p class="kicker"><span class="status-dot {{ 'ok' if checks.database else 'off' }}"></span>저장소</p>
+    <p class="num {{ 'ok' if checks.database else 'off' }}">{{ '정상' if checks.database else '중단' }}</p>
+  </article>
+  <article class="card">
+    <p class="kicker"><span class="status-dot {{ 'ok' if checks.bot else 'off' }}"></span>봇</p>
+    <p class="num {{ 'ok' if checks.bot else 'off' }}">{{ '정상' if checks.bot else '대기' }}</p>
+  </article>
 </section>
 {% endblock %}

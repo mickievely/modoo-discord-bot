@@ -1,0 +1,57 @@
+{% macro channel_field(name, channels, current_id, placeholder='채널을 고르세요') %}
+  {% if channels %}
+    <select name="{{ name }}">
+      <option value="">{{ placeholder }}</option>
+      {% for ch in channels %}
+        <option value="{{ ch.id }}" {% if current_id == ch.id %}selected{% endif %}># {{ ch.name }}{% if ch.parent %} · {{ ch.parent }}{% endif %}</option>
+      {% endfor %}
+    </select>
+  {% else %}
+    <input name="{{ name }}" value="{{ current_id or '' }}" placeholder="채널 번호">
+  {% endif %}
+{% endmacro %}
+
+{% macro role_field(name, roles, current_id, placeholder='역할을 고르세요') %}
+  {% if roles %}
+    <select name="{{ name }}">
+      <option value="">{{ placeholder }}</option>
+      {% for r in roles %}
+        <option value="{{ r.id }}" {% if current_id == r.id %}selected{% endif %}>{{ r.name }}</option>
+      {% endfor %}
+    </select>
+  {% else %}
+    <input name="{{ name }}" value="{{ current_id or '' }}" placeholder="역할 번호">
+  {% endif %}
+{% endmacro %}
+
+{% macro role_multi(name, roles, selected) %}
+  {% set picked = selected or [] %}
+  {% if roles %}
+    <select name="{{ name }}" multiple size="6">
+      {% for r in roles %}
+        <option value="{{ r.id }}" {% if r.id in picked %}selected{% endif %}>{{ r.name }}</option>
+      {% endfor %}
+    </select>
+    <p class="hint">Ctrl 또는 Cmd 를 누른 채 여러 개를 고르세요.</p>
+  {% else %}
+    <textarea name="{{ name }}" rows="3" placeholder="역할 번호. 여러 개면 한 줄에 하나씩">{{ picked|join('\n') }}</textarea>
+  {% endif %}
+{% endmacro %}
+
+{% macro publish_form(guild_id, kind, channels, current_id, hint, bot_joined) %}
+<form class="card card-form publish-card" method="post" action="{{ url_for('publish_panel', guild_id=guild_id) }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <h2>지금 올리기</h2>
+  <p class="muted">{{ hint }}</p>
+  {% if not bot_joined %}
+    <p class="hint">먼저 이 서버에 봇을 초대해야 올릴 수 있어요.</p>
+    <a class="btn primary" href="{{ bot_invite_url }}?guild={{ guild_id }}">이 서버에 초대</a>
+  {% else %}
+    <label>올릴 채널
+      {{ channel_field('channel_id', channels, current_id, '채널을 고르세요') }}
+    </label>
+    <button class="btn primary" type="submit">이 채널에 올리기</button>
+  {% endif %}
+</form>
+{% endmacro %}

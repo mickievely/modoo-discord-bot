@@ -1,59 +1,101 @@
 import {
   ButtonStyle,
   ChannelType,
+  MediaGalleryBuilder,
+  MediaGalleryItemBuilder,
   PermissionFlagsBits,
+  SectionBuilder,
   SeparatorSpacingSize,
+  ThumbnailBuilder,
 } from 'discord.js';
 import { prisma } from '../../database/client.js';
 import { getGuildBundle, isModuleEnabled } from '../../services/guild-cache.js';
+import { resolveTicketPanelBranding } from '../../services/ticket-panel-branding.js';
 import { assertSameGuild, isGuildModerator } from '../../utils/permissions.js';
 import {
   actionRow,
   button,
   container,
   separator,
-  stringSelect,
   text,
   v2Payload,
 } from '../../bot/components/v2.js';
 
 export const moduleKey = 'tickets';
 
-export async function buildTicketPanel(guildId) {
+function parseSelectEmoji(raw) {
+  const value = (raw || '').trim();
+  if (!value) return undefined;
+  const custom = value.match(/^<(a)?:(\w+):(\d+)>$/);
+  if (custom) {
+    return { animated: Boolean(custom[1]), name: custom[2], id: custom[3] };
+  }
+  return value;
+}
+
+export async function buildTicketPanel(guildId, guild = null) {
   const cats = await prisma.ticketCategory.findMany({
     where: { guildId, enabled: true },
     orderBy: { sortOrder: 'asc' },
   });
 
   const panel = await prisma.ticketPanel.findFirst({ where: { guildId } });
-  const title = panel?.title ?? '티켓 생성';
-  const description = panel?.description ?? '카테고리를 선택한 뒤 티켓을 생성하세요.';
+  const settings = await prisma.guildSettings.findUnique({ where: { guildId } });
+  const title = panel?.title ?? '문의하기';
+  const description = panel?.description ?? '아래 버튼을 누르면 문의 방이 열립니다.';
+  const accent = settings?.embedColor ?? 0x5865f2;
+  const branding = resolveTicketPanelBranding({ guild, panel });
 
-  const box = container(0x5865f2)
-    .addTextDisplayComponents(text(`## ${title}`), text(description))
-    .addSeparatorComponents(separator(SeparatorSpacingSize.Small));
+  const box = container(accent);
 
-  if (cats.length === 0) {
-    box.addTextDisplayComponents(text('설정된 티켓 카테고리가 없습니다. 대시보드에서 추가하세요.'));
-    return v2Payload([box]);
+  if (branding.bannerUrl) {
+    box.addMediaGalleryComponents(
+      new MediaGalleryBuilder().addItems(
+        new MediaGalleryItemBuilder().setURL(branding.bannerUrl),
+      ),
+    );
   }
 
-  box.addActionRowComponents(
-    actionRow(
-      stringSelect({
-        customId: `ticket:select:${guildId}`,
-        placeholder: '티켓 카테고리 선택',
-        options: cats.slice(0, 25).map((c) => ({
-          label: c.name.slice(0, 100),
-          description: (c.description ?? '티켓 생성').slice(0, 100),
-          value: c.id,
-          emoji: c.emoji || undefined,
-        })),
-      }),
-    ),
+  const header = new SectionBuilder().addTextDisplayComponents(
+    text(`## ${title}`),
+    text(description),
   );
+  if (branding.thumbnailUrl) {
+    header.setThumbnailAccessory(new ThumbnailBuilder().setURL(branding.thumbnailUrl));
+  }
+  box.addSectionComponents(header);
+  box.addSeparatorComponents(separator(SeparatorSpacingSize.Small));
 
-  return v2Payload([box]);
+  if (cats.length === 0) {
+    box.addTextDisplayComponents(text('아직 티켓 종류가 없어요. 내 서버에서 추가해 주세요.'));
+    return { ...v2Payload([box]), files: branding.files };
+  }
+
+  const list = cats
+    .slice(0, 25)
+    .map((c) => `${c.emoji ? `${c.emoji} ` : ''}**${c.name}**${c.description ? ` · ${c.description}` : ''}`)
+    .join('\n');
+  box.addTextDisplayComponents(text(list));
+  box.addSeparatorComponents(separator(SeparatorSpacingSize.Small, false));
+
+  const visible = cats.slice(0, 25);
+  for (let i = 0; i < visible.length; i += 5) {
+    const chunk = visible.slice(i, i + 5);
+    box.addActionRowComponents(
+      actionRow(
+        ...chunk.map((c) =>
+          button({
+            customId: `ticket:open:${c.id}`,
+            label: c.name.slice(0, 80),
+            style: ButtonStyle.Secondary,
+            emoji: parseSelectEmoji(c.emoji),
+          }),
+        ),
+      ),
+    );
+  }
+
+  return { ...v2Payload([box]), files: branding.files };
 }
 
 async function createTicketChannel(interaction, category) {
@@ -218,15 +260,20 @@ async function closeTicket(interaction, ticket, reopen = false) {
 
 export async function handleInteraction(interaction) {
   if (!interaction.guildId) return false;
+  const id = interaction.customId || '';
+  const isTicket =
+    (interaction.isStringSelectMenu() && id.startsWith('ticket:')) ||
+    (interaction.isButton() && id.startsWith('ticket:')) ||
+    (interaction.isModalSubmit() && id.startsWith('ticket:'));
+  if (!isTicket) return false;
+
   const bundle = await getGuildBundle(prisma, interaction.guildId);
   if (!isModuleEnabled(bundle, moduleKey)) {
     if (interaction.isRepliable()) {
-      await interaction.reply({ content: '이 서버에서 티켓 기능이 비활성화되어 있습니다.', ephemeral: true });
+      await interaction.reply({ content: '이 서버에서 티켓 기능이 꺼져 있어요.', ephemeral: true });
     }
     return true;
   }
-
-  const id = interaction.customId || '';
 
   if (interaction.isStringSelectMenu() && id.startsWith('ticket:select:')) {
     const categoryId = interaction.values[0];
@@ -242,9 +289,22 @@ export async function handleInteraction(interaction) {
   }
 
   if (interaction.isButton()) {
-    const [, action, ticketId] = id.split(':');
+    const [, action, payloadId] = id.split(':');
+
+    if (action === 'open') {
+      const category = await prisma.ticketCategory.findFirst({
+        where: { id: payloadId, guildId: interaction.guildId, enabled: true },
+      });
+      if (!category) {
+        await interaction.reply({ content: '카테고리를 찾을 수 없습니다.', ephemeral: true });
+        return true;
+      }
+      await createTicketChannel(interaction, category);
+      return true;
+    }
+
     const ticket = await prisma.ticket.findFirst({
-      where: { id: ticketId, guildId: interaction.guildId },
+      where: { id: payloadId, guildId: interaction.guildId },
     });
     if (!ticket) {
       await interaction.reply({ content: '티켓을 찾을 수 없습니다.', ephemeral: true });

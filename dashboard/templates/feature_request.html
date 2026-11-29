@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}기능 요청 · Modu{% endblock %}
+{% block meta_description %}Modu에 넣고 싶은 기능을 알려 주세요. 서버 건의와는 별도로 제작팀에 전달됩니다.{% endblock %}
+{% block body_class %}is-docs{% endblock %}
+{% block workspace_class %}workspace-docs{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='landing.js') }}?v=22"></script>
+{% endblock %}
+{% block content %}
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="land-progress" data-progress></div>
+<div class="api-shell">
+  <aside class="docs-side">
+    <p class="side-label">기능 요청</p>
+    <a href="{{ url_for('feature_requests.feature_request_page') }}" class="on">요청 보내기</a>
+    <p class="side-label">바로 가기</p>
+    <a href="{{ site_urls.docs }}">사용 안내</a>
+    <a href="{{ site_urls.home }}">홈</a>
+    <a href="{{ bot_invite_url }}">초대</a>
+  </aside>
+  <article class="docs-body api-body">
+    <header class="api-hero">
+      <p class="eyebrow">함께 만들기</p>
+      <h1>추가하면 좋을 기능이 있나요?</h1>
+      <p class="lead">
+        서버 안 <strong>건의함</strong>은 멤버 의견용이고, 이 페이지는 Modu 자체에 넣고 싶은 기능을 제작팀에 보내는 곳이에요.
+        빠져 있는 모듈이나 대시보드 개선 아이디어를 자유롭게 적어 주세요.
+      </p>
+    </header>
+  <section class="api-card">
+    <form method="post" action="{{ url_for('feature_requests.feature_request_submit') }}" class="panel-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <label>
+        <span>제목</span>
+        <input name="title" required maxlength="120" placeholder="예: 티켓 자동 닫기 알림">
+      </label>
+      <label>
+        <span>내용</span>
+        <textarea name="body" required rows="8" maxlength="4000" placeholder="어떤 상황에서 필요한지, 가능하면 원하는 동작까지 적어 주세요."></textarea>
+      </label>
+      <label>
+        <span>연락처 (선택)</span>
+        <input name="contact" maxlength="120" value="{{ contact_prefill }}" placeholder="Discord 아이디 또는 이메일">
+      </label>
+      {% if logged_in %}
+        <p class="hint">Discord로 로그인한 계정 정보가 요청에 함께 저장됩니다.</p>
+      {% endif %}
+      <div class="actions">
+        <button class="btn primary" type="submit">요청 보내기</button>
+        <a class="btn ghost" href="{{ site_urls.docs }}#suggest">서버 건의함 안내</a>
+      </div>
+    </form>
+  </section>
+  </article>
+</div>
+{% endblock %}

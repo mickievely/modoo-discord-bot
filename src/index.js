@@ -9,7 +9,7 @@ import { prisma } from './database/client.js';
 
 const client = createClient();
 registerEvents(client);
-startInternalServer();
+startInternalServer(client);
 
 client.once(Events.ClientReady, async () => {
   for (const guild of client.guilds.cache.values()) {

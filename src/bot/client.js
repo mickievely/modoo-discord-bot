@@ -1,4 +1,5 @@
 import {
+  ActivityType,
   Client,
   GatewayIntentBits,
   Partials,
@@ -16,6 +17,10 @@ export function createClient() {
       GatewayIntentBits.MessageContent,
     ],
     partials: [Partials.Message, Partials.Channel, Partials.GuildMember],
+    presence: {
+      status: 'online',
+      activities: [{ type: ActivityType.Watching, name: 'moduly.dev' }],
+    },
   });
 
   client.commands = new Collection();

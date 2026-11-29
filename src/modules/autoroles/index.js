@@ -5,6 +5,7 @@ import {
   actionRow,
   button,
   container,
+  roleSelect,
   separator,
   text,
   v2Payload,
@@ -25,7 +26,7 @@ export async function onMemberAdd(member) {
   }
 }
 
-export async function buildRolePanel(guildId) {
+export async function buildRolePanel(guildId, guild) {
   const panel = await prisma.rolePanel.findFirst({ where: { guildId } });
   const roleIds = panel?.roleIds ?? [];
 
@@ -37,17 +38,29 @@ export async function buildRolePanel(guildId) {
     .addSeparatorComponents(separator(SeparatorSpacingSize.Small));
 
   if (!roleIds.length) {
-    box.addTextDisplayComponents(text('설정된 역할이 없습니다.'));
+    box.addTextDisplayComponents(text('아직 고를 역할이 없어요. 내 서버에서 역할을 넣어 주세요.'));
     return v2Payload([box]);
   }
+
+  box.addActionRowComponents(
+    actionRow(
+      roleSelect({
+        customId: `autorole:pick:${guildId}`,
+        placeholder: '역할을 고르면 받거나 해제됩니다',
+        minValues: 1,
+        maxValues: 1,
+      }),
+    ),
+  );
 
   const rows = [];
   let current = [];
   for (const roleId of roleIds.slice(0, 20)) {
+    const roleName = guild?.roles?.cache?.get(roleId)?.name;
     current.push(
       button({
         customId: `autorole:toggle:${guildId}:${roleId}`,
-        label: `역할 ${roleId.slice(-4)}`,
+        label: (roleName || `역할`).slice(0, 80),
         style: ButtonStyle.Secondary,
       }),
     );
@@ -62,39 +75,45 @@ export async function buildRolePanel(guildId) {
   return v2Payload([box]);
 }
 
-export async function handleInteraction(interaction) {
-  if (!interaction.guildId || !interaction.isButton()) return false;
-  if (!interaction.customId.startsWith('autorole:toggle:')) return false;
-
-  const bundle = await getGuildBundle(prisma, interaction.guildId);
-  if (!isModuleEnabled(bundle, moduleKey)) {
-    await interaction.reply({ content: '자동 역할 기능이 비활성화되어 있습니다.', ephemeral: true });
-    return true;
-  }
-
-  const parts = interaction.customId.split(':');
-  const roleId = parts[3];
-  const panel = await prisma.rolePanel.findFirst({ where: { guildId: interaction.guildId } });
+async function toggleRole(interaction, panel, roleId) {
   if (!panel?.roleIds?.includes(roleId)) {
-    await interaction.reply({ content: '허용되지 않은 역할입니다.', ephemeral: true });
-    return true;
+    return `허용되지 않은 역할이에요: <@&${roleId}>`;
   }
-
   const has = interaction.member.roles.cache.has(roleId);
   if (has) {
     await interaction.member.roles.remove(roleId);
-    await interaction.reply({ content: `역할을 제거했습니다: <@&${roleId}>`, ephemeral: true });
-  } else {
-    if (!panel.multiSelect) {
-      for (const id of panel.roleIds) {
-        if (id !== roleId && interaction.member.roles.cache.has(id)) {
-          await interaction.member.roles.remove(id).catch(() => null);
-        }
+    return `역할을 뺐어요: <@&${roleId}>`;
+  }
+  if (!panel.multiSelect) {
+    for (const id of panel.roleIds) {
+      if (id !== roleId && interaction.member.roles.cache.has(id)) {
+        await interaction.member.roles.remove(id).catch(() => null);
       }
     }
-    await interaction.member.roles.add(roleId);
-    await interaction.reply({ content: `역할을 지급했습니다: <@&${roleId}>`, ephemeral: true });
+  }
+  await interaction.member.roles.add(roleId);
+  return `역할을 줬어요: <@&${roleId}>`;
+}
+
+export async function handleInteraction(interaction) {
+  if (!interaction.guildId) return false;
+  const id = interaction.customId || '';
+  const isToggle = interaction.isButton() && id.startsWith('autorole:toggle:');
+  const isPick = interaction.isRoleSelectMenu() && id.startsWith('autorole:pick:');
+  if (!isToggle && !isPick) return false;
+
+  const bundle = await getGuildBundle(prisma, interaction.guildId);
+  if (!isModuleEnabled(bundle, moduleKey)) {
+    await interaction.reply({ content: '자동 역할 기능이 꺼져 있어요.', ephemeral: true });
+    return true;
   }
 
+  const panel = await prisma.rolePanel.findFirst({ where: { guildId: interaction.guildId } });
+  const roleIds = isPick ? interaction.values : [id.split(':')[3]];
+  const lines = [];
+  for (const roleId of roleIds) {
+    lines.push(await toggleRole(interaction, panel, roleId));
+  }
+  await interaction.reply({ content: lines.join('\n'), ephemeral: true });
   return true;
 }

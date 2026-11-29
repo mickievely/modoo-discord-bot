@@ -7,7 +7,7 @@ const schema = z.object({
   DISCORD_TOKEN: z.string().min(1),
   DISCORD_CLIENT_ID: z.string().min(1),
   DISCORD_CLIENT_SECRET: z.string().optional().default(''),
-  DISCORD_REDIRECT_URI: z.string().optional().default('http://192.168.0.99:8742/auth/callback'),
+  DISCORD_REDIRECT_URI: z.string().optional().default('https://dash.moduly.dev/auth/callback'),
   DATABASE_URL: z.string().min(1),
   BOT_INTERNAL_HOST: z.string().default('127.0.0.1'),
   BOT_INTERNAL_PORT: z.coerce.number().default(8743),

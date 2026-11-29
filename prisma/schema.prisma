@@ -73,9 +73,10 @@ model TicketPanel {
   messageId   String?  @map("message_id") @db.VarChar(32)
   title       String   @default("티켓 생성")
   description String   @default("아래 버튼을 눌러 티켓을 생성하세요.")
-  buttonLabel String   @default("티켓 열기") @map("button_label")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  buttonLabel     String   @default("티켓 열기") @map("button_label")
+  bannerImageUrl  String?  @map("banner_image_url")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
 
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
@@ -209,7 +210,7 @@ model RolePanel {
   description String   @default("원하는 역할을 선택하세요.")
   multiSelect Boolean  @default(true) @map("multi_select")
   roleIds     String[] @default([]) @map("role_ids")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
 
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
@@ -356,4 +357,19 @@ model DashboardSession {
 
   @@index([userId])
   @@map("dashboard_sessions")
+}
+
+model FeatureRequest {
+  id              String   @id @default(cuid())
+  discordUserId   String?  @map("discord_user_id") @db.VarChar(32)
+  discordUsername String?  @map("discord_username") @db.VarChar(64)
+  contact         String?  @db.VarChar(120)
+  title           String   @db.VarChar(120)
+  body            String   @db.Text
+  status          String   @default("pending") @db.VarChar(32)
+  source          String?  @db.VarChar(16)
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@map("feature_requests")
 }
