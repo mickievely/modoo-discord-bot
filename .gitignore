@@ -21,3 +21,4 @@ dashboard/flask_session/
 __pycache__/
 *.pyc
 .Python
+local/
