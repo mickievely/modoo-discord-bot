@@ -2,7 +2,7 @@
 
 무료 멀티서버 Discord 통합 관리 봇 + Flask 웹 대시보드.
 
-**라이선스:** 저장소는 공개되어 있으나 **오픈소스가 아닙니다**. 독점 라이선스 — 자세한 내용은 [LICENSE](./LICENSE).
+**라이선스:** [MIT](./LICENSE) — 자유롭게 사용·수정·배포 가능 (저작권 표시 유지).
 
 - 봇 초대: https://moduly.dev/bot
 - 대시보드: https://dash.moduly.dev
