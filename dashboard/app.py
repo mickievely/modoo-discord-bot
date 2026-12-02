@@ -489,6 +489,8 @@ def update_tickets(guild_id):
     description = request.form.get('description', '').strip() or '종류를 고르면 문의 방이 열립니다.'
     button_label = request.form.get('button_label', '티켓 열기').strip() or '티켓 열기'
     banner_image_url = request.form.get('banner_image_url', '').strip() or None
+    if banner_image_url and banner_image_url.lower() in ('none', 'null', 'undefined'):
+        banner_image_url = None
     existing = fetch_one('SELECT id FROM ticket_panels WHERE guild_id = %s', (guild_id,))
     if existing:
         execute(

@@ -10,7 +10,7 @@ import {
 } from 'discord.js';
 import { prisma } from '../../database/client.js';
 import { getGuildBundle, isModuleEnabled } from '../../services/guild-cache.js';
-import { resolveTicketPanelBranding } from '../../services/ticket-panel-branding.js';
+import { isUsableMediaUrl, resolveTicketPanelBranding } from '../../services/ticket-panel-branding.js';
 import { assertSameGuild, isGuildModerator } from '../../utils/permissions.js';
 import {
   actionRow,
@@ -48,7 +48,7 @@ export async function buildTicketPanel(guildId, guild = null) {
 
   const box = container(accent);
 
-  if (branding.bannerUrl) {
+  if (isUsableMediaUrl(branding.bannerUrl)) {
     box.addMediaGalleryComponents(
       new MediaGalleryBuilder().addItems(
         new MediaGalleryItemBuilder().setURL(branding.bannerUrl),
@@ -60,7 +60,7 @@ export async function buildTicketPanel(guildId, guild = null) {
     text(`## ${title}`),
     text(description),
   );
-  if (branding.thumbnailUrl) {
+  if (isUsableMediaUrl(branding.thumbnailUrl)) {
     header.setThumbnailAccessory(new ThumbnailBuilder().setURL(branding.thumbnailUrl));
   }
   box.addSectionComponents(header);
